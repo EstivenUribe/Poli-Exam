@@ -7,3 +7,4 @@
 - Las llamadas al backend usan `apiPost(action, payload)`: `POST` a `WEBHOOK_URL` con `Content-Type: text/plain;charset=utf-8` y cuerpo JSON. No lo cambies a `application/json`: eso dispara un preflight CORS que Apps Script no responde.
 - `SALT_RESPALDO` debe coincidir con la de `Code.gs` en el repo privado.
 - Antes de hacer commit, revisa la sintaxis del script embebido; por ejemplo, extrae el bloque `<script>` a un `.js` y corre `node --check`.
+- El plan de trabajo vigente está en el repo privado, `../Poli-Exam-API/docs/ORQUESTACION.md`. Léelo antes de empezar cualquier tarea.

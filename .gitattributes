@@ -1,0 +1,2 @@
+# Finales de línea LF en todos los archivos de texto, se editen desde Windows o desde WSL.
+* text=auto eol=lf

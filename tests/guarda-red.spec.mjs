@@ -16,6 +16,6 @@ test('Una petición externa se aborta, se anota y hace fallar la verificación d
   expect(fallo).toBe(true);
   expect(destinosBloqueados).toEqual([dominio]);
 
-  // Las aserciones anteriores deben pasar y el afterEach compartido debe fallar.
+  // Las aserciones anteriores deben pasar y el cierre de la fixture debe fallar.
   test.fail(true, 'La guarda debe rechazar la petición externa registrada');
 });

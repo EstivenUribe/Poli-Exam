@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import './guarda-red.test.mjs';
 
 test('El script embebido del examen tiene sintaxis válida', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');

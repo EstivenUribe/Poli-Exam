@@ -36,11 +36,8 @@ export const test = base.extend({
       document.addEventListener('visibilitychange', evento => evento.stopImmediatePropagation(), true);
     });
     await usar();
+    expect(destinosBloqueados, 'La guarda detectó destinos externos bloqueados').toEqual([]);
   }, { auto: true }],
-});
-
-test.afterEach(({ destinosBloqueados }) => {
-  expect(destinosBloqueados, 'La guarda detectó destinos externos bloqueados').toEqual([]);
 });
 
 export { expect };

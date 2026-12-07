@@ -707,3 +707,66 @@ test('serverMs no altera serverOffsetMs y la hora de un incidente usa serverTime
   expect(copiaLocal.incidentes[1].hora).toBe(horaEsperada2);
   expect(copiaLocal.incidentes[1].hora).not.toBe(horaEpoca1970);
 });
+
+test('Al reanudar con copia local seq 5 (dirty false) y servidor en seq 4, se muestran las respuestas locales y el siguiente guardado sube seq 6', async ({ page, backend }) => {
+  await page.clock.install();
+  await page.addInitScript(({ ced, rad }) => {
+    localStorage.setItem('poli_ped1_temp_cache', JSON.stringify({
+      cedula: ced,
+      radicado: rad,
+      seq: 5,
+      respuestas: { P1: 'opt_1', P2: 'opt_3' },
+      dirty: false,
+      updatedAt: Date.now(),
+    }));
+  }, { ced: cedulaVirtual, rad: radicado });
+
+  backend.establecerSeq(4);
+  backend.configurar('check_access', {
+    json: {
+      ok: true,
+      role: 'STUDENT',
+      status: 'IN_PROGRESS',
+      remainingSec: 420,
+      student: {
+        cedula: cedulaVirtual,
+        nombre: 'Estudiante Ficticio 001',
+        grupo: 'Grupo 1',
+        modalidad: 'Virtual',
+        numPreguntas: 2,
+        minutos: 10,
+      },
+    },
+  });
+  backend.configurar('start_exam', {
+    json: {
+      ok: true,
+      radicado,
+      resumed: true,
+      seq: 4,
+      remainingSec: 420,
+      respuestas: { P1: 'opt_1' },
+      configPublic: { strikes_maximos: 3, navegacion_sin_retroceso: false },
+      questions: preguntas,
+    },
+  });
+
+  await ingresar(page);
+  await iniciar(page);
+
+  // Se ven las respuestas locales (incluida la respuesta extra en P2 y la de P1)
+  await expect(page.locator('#examProgressBadge')).toHaveText('Pregunta 2 de 2');
+  await expect(page.getByRole('radio', { name: 'Rombo' })).toHaveAttribute('aria-checked', 'true');
+  await page.locator('#btnPrevQuestion').click();
+  await expect(page.locator('#examProgressBadge')).toHaveText('Pregunta 1 de 2');
+  await expect(page.getByRole('radio', { name: 'Triángulo' })).toHaveAttribute('aria-checked', 'true');
+
+  // Sin hacer nuevos clics de respuesta, el guardado pendiente sube seq 6 con las respuestas locales
+  await avanzarRelojEnPasos(page, 10_500, 1000);
+  await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(1);
+  expect(backend.peticionesDe('save_progress')[0].payload).toMatchObject({
+    radicado,
+    seq: 6,
+    respuestas: { P1: 'opt_1', P2: 'opt_3' },
+  });
+});

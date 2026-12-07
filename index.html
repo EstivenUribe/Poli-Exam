@@ -2178,7 +2178,11 @@
         ex.lastSeq = baseSeq;
         ex.nextSeq = baseSeq + 1;
 
-        if (sameAttempt && localBackup.dirty && localSeq >= serverSeq && localBackup.respuestas && typeof localBackup.respuestas === 'object') {
+        const usarCopiaLocal = sameAttempt && (
+          localSeq > serverSeq ||
+          (localBackup.dirty && localSeq >= serverSeq)
+        );
+        if (usarCopiaLocal && localBackup.respuestas && typeof localBackup.respuestas === 'object') {
           ex.respuestas = Object.assign({}, ex.respuestas, localBackup.respuestas);
           if (localBackup.tiempos && typeof localBackup.tiempos === 'object') {
             ex.tiempos = Object.assign({}, ex.tiempos, localBackup.tiempos);

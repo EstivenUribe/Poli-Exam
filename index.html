@@ -204,14 +204,39 @@
     .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
     .btn-secondary { background: var(--secondary); color: #FFFFFF; }
     .btn-secondary:hover:not(:disabled) { background: var(--primary); }
-    .btn-accent { background: var(--accent); color: #FFFFFF; }
-    .btn-accent:hover:not(:disabled) { background: #A87E00; }
+    .btn-accent { background: #92400E; color: #FFFFFF; }
+    .btn-accent:hover:not(:disabled) { background: #78350F; }
     .btn-outline { background: #FFFFFF; color: var(--text); border-color: var(--border); }
     .btn-outline:hover:not(:disabled) { background: #F1F5F9; border-color: #94A3B8; }
     .btn-danger { background: var(--danger); color: #FFFFFF; }
     .btn-danger:hover:not(:disabled) { background: #991B1B; }
     .btn-sm { padding: 6px 12px; font-size: 13px; }
     .btn-block { width: 100%; }
+
+    /* Accesibilidad: foco visible de alto contraste */
+    :focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .btn-danger:focus-visible,
+    .btn-accent:focus-visible,
+    .tab-btn.active:focus-visible {
+      outline: 3px solid #0F172A;
+      outline-offset: 2px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
 
     /* Alertas y badges */
     .alert {
@@ -228,6 +253,7 @@
     .alert-warn { background: var(--warn-bg); color: var(--warn); border-color: #FDE68A; }
     .alert-danger { background: var(--danger-bg); color: var(--danger); border-color: #FECACA; }
     .alert-info { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+    .alert-neutral { background: #F8FAFC; color: var(--text); border-color: var(--border); }
 
     .badge {
       display: inline-flex;
@@ -365,7 +391,221 @@
       border-radius: 50%;
       background: #FFFFFF;
     }
-    .exam-frozen .option-card {
+    .option-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid #64748B;
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #FFFFFF;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .option-card.selected .option-checkbox {
+      border-color: var(--primary);
+      background: var(--primary);
+    }
+    .option-card.selected .option-checkbox::after {
+      content: "✓";
+    }
+
+    /* Emparejar (selectores accesibles en escritorio y celular) */
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .match-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border-light);
+      border-radius: 10px;
+      background: #FFFFFF;
+    }
+    .match-left {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 15.5px;
+      line-height: 1.45;
+    }
+    @media (max-width: 680px) {
+      .match-row { grid-template-columns: 1fr; }
+    }
+
+    /* Ordenar (botones subir/bajar + arrastrar y soltar) */
+    .order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      list-style: none;
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 2px solid var(--border-light);
+      border-radius: 10px;
+      background: #FFFFFF;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .order-item[draggable="true"] { cursor: grab; }
+    .order-item.dragging { opacity: 0.55; border-style: dashed; border-color: var(--primary); }
+    .order-item.drag-over { border-color: var(--primary); background: #ECFDF5; }
+    .order-pos {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #E6F4EC;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .order-handle {
+      color: #64748B;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .order-text {
+      flex: 1;
+      font-size: 15.5px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .order-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .order-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #F8FAFC;
+      border: 1px solid var(--border-light);
+      font-size: 13.5px;
+    }
+    @media (max-width: 600px) {
+      .order-item { flex-wrap: wrap; }
+      .order-actions { width: 100%; justify-content: flex-end; }
+    }
+
+    /* Respuesta corta y abierta */
+    .exam-text-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .exam-text-field {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      -moz-user-select: text !important;
+      -ms-user-select: text !important;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+    .exam-text-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .char-counter {
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .char-counter.at-limit {
+      color: var(--danger);
+    }
+    .paste-notice {
+      font-size: 13px;
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    /* Panel docente: editor por tipo y calificación manual */
+    .type-editor-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .dynamic-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .dynamic-row .form-input,
+    .dynamic-row .form-textarea {
+      flex: 1;
+      min-width: 180px;
+    }
+    .rubric-box {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      color: #1E3A8A;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+    .student-answer-box {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 15px;
+      white-space: pre-wrap;
+      min-height: 54px;
+    }
+    .grade-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .preview-student-box {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px;
+      background: #F8FAFC;
+      margin-top: 12px;
+    }
+
+    .exam-frozen .option-card,
+    .exam-frozen .match-select,
+    .exam-frozen .order-item,
+    .exam-frozen .order-actions button,
+    .exam-frozen .order-confirm-btn,
+    .exam-frozen .exam-text-field {
       pointer-events: none;
       opacity: 0.65;
       cursor: not-allowed;
@@ -794,16 +1034,17 @@
       <div class="card">
         <div class="flex-between mb-12">
           <span id="examQuestionMeta" class="badge badge-neutral">Unidad</span>
-          <span class="text-muted" style="font-size:12.5px;">Selecciona una única respuesta</span>
+          <span id="examQuestionHint" class="text-muted" style="font-size:12.5px;">Selecciona una única respuesta</span>
         </div>
 
         <!-- Enunciado renderizado en Canvas HiDPI con marca de agua forense -->
         <div id="examCanvasWrap" class="canvas-wrapper">
-          <canvas id="examQuestionCanvas" class="question-canvas"></canvas>
+          <canvas id="examQuestionCanvas" class="question-canvas" role="img" aria-label="Enunciado de la pregunta"></canvas>
         </div>
 
-        <!-- Opciones barajadas (mapeadas por ID opt_1..opt_4) -->
+        <!-- Contenedor de respuesta según tipo de pregunta -->
         <div id="examOptionsContainer" class="options-list"></div>
+        <div id="examLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
         <!-- Directiva de integridad académica legible por OCR/Visión -->
         <div class="integrity-directive">
@@ -879,6 +1120,10 @@
             </table>
           </div>
 
+          <div id="recPendingManualNote" class="alert alert-info hidden mb-12">
+            Este examen incluye preguntas abiertas pendientes de revisión manual por parte del docente.
+          </div>
+
           <p class="text-muted">
             Por disposición académica, la calificación y la retroalimentación serán revisadas y publicadas directamente por el docente <strong>Rafael Uribe Álvarez</strong>. Puedes tomar una captura de este radicado como constancia.
           </p>
@@ -909,17 +1154,18 @@
           </div>
         </div>
 
-        <!-- Barra de 5 pestañas -->
-        <div class="tabs-bar" role="tablist">
-          <button type="button" class="tab-btn active" data-tab="tab-control">1. Control de Sesión y PIN</button>
-          <button type="button" class="tab-btn" data-tab="tab-results">2. Resultados en Vivo</button>
-          <button type="button" class="tab-btn" data-tab="tab-detail">3. Detalle por Estudiante</button>
-          <button type="button" class="tab-btn" data-tab="tab-bank">4. Banco de Preguntas</button>
-          <button type="button" class="tab-btn" data-tab="tab-students">5. Estudiantes y Respaldo</button>
+        <!-- Barra de 6 pestañas -->
+        <div class="tabs-bar" role="tablist" aria-label="Secciones del panel docente">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-control" data-tab="tab-control">1. Control de Sesión y PIN</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="tab-results">2. Resultados en Vivo</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-detail" data-tab="tab-detail">3. Detalle por Estudiante</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-bank" data-tab="tab-bank">4. Banco de Preguntas</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-students" data-tab="tab-students">5. Estudiantes y Respaldo</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-grade-open" data-tab="tab-grade-open">6. Calificar abiertas <span id="tabGradeOpenBadge" class="badge badge-warn hidden">0</span></button>
         </div>
 
         <!-- PESTAÑA 1: CONTROL DE SESIÓN Y PIN -->
-        <div id="tab-control" class="tab-panel active">
+        <div id="tab-control" class="tab-panel active" role="tabpanel">
           <div class="grid-2">
             <div class="kpi-card">
               <h3 style="font-size:16px; color:var(--primary); margin-bottom:10px;">PIN Presencial (Grupo 5)</h3>
@@ -989,7 +1235,7 @@
         </div>
 
         <!-- PESTAÑA 2: RESULTADOS EN VIVO -->
-        <div id="tab-results" class="tab-panel">
+        <div id="tab-results" class="tab-panel" role="tabpanel">
           <div class="grid-4 mb-12">
             <div class="kpi-card"><div class="kpi-label">Total Estudiantes</div><div id="kpiTotalEst" class="kpi-value">0</div></div>
             <div class="kpi-card"><div class="kpi-label">Finalizados</div><div id="kpiFinalizados" class="kpi-value">0</div></div>
@@ -1040,7 +1286,7 @@
         </div>
 
         <!-- PESTAÑA 3: DETALLE POR ESTUDIANTE -->
-        <div id="tab-detail" class="tab-panel">
+        <div id="tab-detail" class="tab-panel" role="tabpanel">
           <div class="flex-between mb-12">
             <div class="flex-gap">
               <select id="detailStudentSelect" class="form-select" style="min-width:300px;">
@@ -1060,9 +1306,10 @@
         </div>
 
         <!-- PESTAÑA 4: BANCO DE PREGUNTAS (MÓDULO GENEROSO) -->
-        <div id="tab-bank" class="tab-panel">
+        <div id="tab-bank" class="tab-panel" role="tabpanel">
           <!-- Indicador de salud del banco -->
           <div id="bankHealthBanner" class="alert alert-warn"></div>
+          <div id="bankFormatErrorBanner" class="alert alert-danger hidden" role="alert"></div>
 
           <div class="grid-3 mb-12">
             <div class="kpi-card">
@@ -1112,6 +1359,22 @@
                 </select>
               </div>
               <div class="form-group">
+                <label class="form-label" for="qTipo">Tipo de pregunta</label>
+                <select id="qTipo" class="form-select">
+                  <option value="UNICA">Selección única (UNICA)</option>
+                  <option value="MULTIPLE">Selección múltiple (MULTIPLE)</option>
+                  <option value="VF">Verdadero / Falso (VF)</option>
+                  <option value="EMPAREJAR">Emparejar (EMPAREJAR)</option>
+                  <option value="ORDENAR">Ordenar (ORDENAR)</option>
+                  <option value="CORTA">Respuesta corta (CORTA)</option>
+                  <option value="ABIERTA">Pregunta abierta (ABIERTA)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="qPuntos">Puntos (peso)</label>
+                <input type="number" id="qPuntos" class="form-input" min="0.1" step="0.5" value="1" />
+              </div>
+              <div class="form-group">
                 <label class="form-label" for="qDificultad">Dificultad</label>
                 <select id="qDificultad" class="form-select">
                   <option value="Básica">Básica</option>
@@ -1119,6 +1382,9 @@
                   <option value="Alta">Alta</option>
                 </select>
               </div>
+            </div>
+
+            <div class="grid-3">
               <div class="form-group">
                 <label class="form-label" for="qSubtema">Etiqueta / Subtema</label>
                 <input type="text" id="qSubtema" class="form-input" placeholder="Ej. Mecánicas, Prompting..." />
@@ -1130,6 +1396,10 @@
                   <option value="NO">Inactiva (NO)</option>
                 </select>
               </div>
+              <div class="form-group">
+                <label class="form-label" for="qAutor">Autor</label>
+                <input type="text" id="qAutor" class="form-input" value="Rafael Uribe Álvarez" />
+              </div>
             </div>
 
             <div class="form-group">
@@ -1137,58 +1407,13 @@
               <textarea id="qEnunciado" class="form-textarea" rows="4" placeholder="Redacta aquí el caso, situación pedagógica o pregunta..."></textarea>
             </div>
 
-            <!-- Alerta anti-patrón de extensión en tiempo real -->
+            <!-- Alerta anti-patrón de extensión en tiempo real (UNICA) -->
             <div id="qLengthPatternAlert" class="alert alert-warn hidden"></div>
 
-            <div class="grid-2">
-              <div class="form-group">
-                <div class="opt-meta-row">
-                  <label class="form-label" for="qOpt1" style="margin:0;">Opción 1</label>
-                  <span id="wcOpt1" class="word-pill">0 palabras</span>
-                </div>
-                <textarea id="qOpt1" class="form-textarea" style="min-height:68px;" placeholder="Texto opción 1"></textarea>
-              </div>
-              <div class="form-group">
-                <div class="opt-meta-row">
-                  <label class="form-label" for="qOpt2" style="margin:0;">Opción 2</label>
-                  <span id="wcOpt2" class="word-pill">0 palabras</span>
-                </div>
-                <textarea id="qOpt2" class="form-textarea" style="min-height:68px;" placeholder="Texto opción 2"></textarea>
-              </div>
-              <div class="form-group">
-                <div class="opt-meta-row">
-                  <label class="form-label" for="qOpt3" style="margin:0;">Opción 3</label>
-                  <span id="wcOpt3" class="word-pill">0 palabras</span>
-                </div>
-                <textarea id="qOpt3" class="form-textarea" style="min-height:68px;" placeholder="Texto opción 3"></textarea>
-              </div>
-              <div class="form-group">
-                <div class="opt-meta-row">
-                  <label class="form-label" for="qOpt4" style="margin:0;">Opción 4</label>
-                  <span id="wcOpt4" class="word-pill">0 palabras</span>
-                </div>
-                <textarea id="qOpt4" class="form-textarea" style="min-height:68px;" placeholder="Texto opción 4"></textarea>
-              </div>
-            </div>
+            <!-- Campos dinámicos según el tipo seleccionado -->
+            <div id="qTypeFieldsContainer" class="type-editor-box"></div>
 
-            <div class="grid-3">
-              <div class="form-group">
-                <label class="form-label" for="qCorrecta">Respuesta correcta</label>
-                <select id="qCorrecta" class="form-select">
-                  <option value="1">Opción 1</option>
-                  <option value="2">Opción 2</option>
-                  <option value="3">Opción 3</option>
-                  <option value="4">Opción 4</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label" for="qAutor">Autor</label>
-                <input type="text" id="qAutor" class="form-input" value="Rafael Uribe Álvarez" />
-              </div>
-              <div class="form-group" style="display:flex; align-items:flex-end;">
-                <button type="button" id="btnPreviewCanvas" class="btn btn-outline btn-block">Vista previa en &lt;canvas&gt;</button>
-              </div>
-            </div>
+            <div id="qEditorValidationAlert" class="alert alert-danger hidden" role="alert"></div>
 
             <div class="form-group">
               <label class="form-label" for="qExplicacion">Explicación pedagógica (solo visible para el docente)</label>
@@ -1197,6 +1422,7 @@
 
             <div class="flex-gap">
               <button type="button" id="btnSaveQuestion" class="btn btn-primary">Guardar pregunta en Google Sheets</button>
+              <button type="button" id="btnPreviewCanvas" class="btn btn-outline">Vista previa del estudiante</button>
               <button type="button" id="btnCancelQEditor" class="btn btn-outline">Cancelar</button>
             </div>
           </div>
@@ -1216,36 +1442,47 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="bulkTextInput">O pega aquí CSV / JSON directamente:</label>
-              <textarea id="bulkTextInput" class="form-textarea" rows="5" placeholder='[{"unidad":"Unidad 3: Gamificación","dificultad":"Media","enunciado":"...","opcion1":"...","opcion2":"...","opcion3":"...","opcion4":"...","respuestaCorrecta":1,"explicacion":"...","subtema":"..."}]'></textarea>
+              <textarea id="bulkTextInput" class="form-textarea" rows="5" placeholder='[{"unidad":"Unidad 3: Gamificación","tipo":"VF","puntos":1,"enunciado":"...","datos":{"correcta":true}}]'></textarea>
             </div>
             <div id="bulkPreviewArea" class="hidden">
               <div id="bulkValidationSummary" class="alert alert-info"></div>
               <div class="table-wrap mb-12" style="max-height:260px; overflow-y:auto;">
                 <table>
                   <thead>
-                    <tr><th>#</th><th>Estado</th><th>Unidad</th><th>Enunciado</th><th>Correcta</th><th>Errores</th></tr>
+                    <tr><th>#</th><th>Estado</th><th>Tipo</th><th>Unidad</th><th>Enunciado</th><th>Puntos</th><th>Observaciones</th></tr>
                   </thead>
                   <tbody id="bulkPreviewBody"></tbody>
                 </table>
               </div>
               <button type="button" id="btnConfirmBulkImport" class="btn btn-primary" disabled>Confirmar importación masiva en Google Sheets</button>
             </div>
+            <div id="bulkRejectedReport" class="hidden mt-12" role="alert" aria-live="polite"></div>
           </div>
 
           <!-- Filtros y tabla del banco -->
           <div class="flex-gap mb-12">
-            <select id="bankFilterUnit" class="form-select" style="width:auto;">
+            <select id="bankFilterUnit" class="form-select" style="width:auto;" aria-label="Filtrar por unidad">
               <option value="ALL">Todas las unidades</option>
               <option value="Unidad 3: Gamificación">Unidad 3: Gamificación</option>
               <option value="Unidad 4: Inteligencia Artificial">Unidad 4: Inteligencia Artificial</option>
             </select>
-            <select id="bankFilterDiff" class="form-select" style="width:auto;">
+            <select id="bankFilterType" class="form-select" style="width:auto;" aria-label="Filtrar por tipo">
+              <option value="ALL">Todos los tipos</option>
+              <option value="UNICA">UNICA</option>
+              <option value="MULTIPLE">MULTIPLE</option>
+              <option value="VF">VF</option>
+              <option value="EMPAREJAR">EMPAREJAR</option>
+              <option value="ORDENAR">ORDENAR</option>
+              <option value="CORTA">CORTA</option>
+              <option value="ABIERTA">ABIERTA</option>
+            </select>
+            <select id="bankFilterDiff" class="form-select" style="width:auto;" aria-label="Filtrar por dificultad">
               <option value="ALL">Todas las dificultades</option>
               <option value="Básica">Básica</option>
               <option value="Media">Media</option>
               <option value="Alta">Alta</option>
             </select>
-            <select id="bankFilterActive" class="form-select" style="width:auto;">
+            <select id="bankFilterActive" class="form-select" style="width:auto;" aria-label="Filtrar por estado">
               <option value="ALL">Activas e Inactivas</option>
               <option value="SI">Solo Activas</option>
               <option value="NO">Solo Inactivas</option>
@@ -1258,6 +1495,7 @@
               <thead>
                 <tr>
                   <th>ID</th>
+                  <th>Tipo / Puntos</th>
                   <th>Unidad / Subtema</th>
                   <th>Dificultad</th>
                   <th>Enunciado</th>
@@ -1271,7 +1509,7 @@
         </div>
 
         <!-- PESTAÑA 5: ESTUDIANTES Y RESPALDO OFFLINE -->
-        <div id="tab-students" class="tab-panel">
+        <div id="tab-students" class="tab-panel" role="tabpanel">
           <div class="grid-2 mb-12">
             <!-- Decodificador de Código Offline -->
             <div class="kpi-card">
@@ -1341,17 +1579,51 @@
             </table>
           </div>
         </div>
+
+        <!-- PESTAÑA 6: CALIFICAR ABIERTAS -->
+        <div id="tab-grade-open" class="tab-panel" role="tabpanel">
+          <div class="flex-between mb-12">
+            <div>
+              <h3 style="font-size:16px; color:var(--primary);">Calificación manual de preguntas abiertas</h3>
+              <p class="text-muted">Revisa la respuesta del estudiante y la rúbrica, asigna una nota de 0 a 5 (hasta 2 decimales) y guarda para recalcular la calificación definitiva.</p>
+            </div>
+            <select id="gradeOpenFilter" class="form-select" style="width:auto;" aria-label="Filtrar estudiantes para calificar abiertas">
+              <option value="PENDING">Solo con pendientes manuales</option>
+              <option value="ALL">Todos los estudiantes con intento</option>
+            </select>
+          </div>
+
+          <div class="table-wrap mb-12">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cédula</th>
+                  <th>Estudiante</th>
+                  <th>Grupo</th>
+                  <th>Nota actual</th>
+                  <th>Pendientes</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="gradeOpenStudentsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="gradeOpenWorkspace">
+            <p class="text-muted">Selecciona un estudiante de la lista para revisar y calificar sus preguntas abiertas.</p>
+          </div>
+        </div>
       </div>
     </section>
 
   </main>
 
   <!-- MODAL GENÉRICO (CONFIRMACIONES, ALERTAS DE STRIKE Y VISTA PREVIA CANVAS) -->
-  <div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="appModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
       <div class="modal-header">
         <h3 id="modalTitle" class="modal-title">Aviso</h3>
-        <button type="button" id="modalCloseX" class="btn btn-outline btn-sm">&times;</button>
+        <button type="button" id="modalCloseX" class="btn btn-outline btn-sm" aria-label="Cerrar diálogo">&times;</button>
       </div>
       <div id="modalBody"></div>
       <div id="modalFooter" class="modal-footer"></div>
@@ -1426,7 +1698,9 @@
           bank: [],
           auditRecent: [],
           currentDetail: null,
-          bulkParsed: []
+          currentGradeDetail: null,
+          bulkParsed: [],
+          bulkIsJson: false
         }
       };
 
@@ -2110,14 +2384,17 @@
       function saveLocalExamBackup() {
         const ex = state.exam;
         try {
+          const cleanResp = ex.questions && ex.questions.length
+            ? buildSanitizedRespuestas(ex.respuestas, ex.questions)
+            : ex.respuestas;
           localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
             radicado: ex.radicado,
             cedula: state.student ? state.student.cedula : '',
             seq: ex.lastSeq,
-            respuestas: ex.respuestas,
+            respuestas: cleanResp,
             tiempos: ex.tiempos,
             strikes: ex.strikes,
-            incidentes: ex.incidentes,
+            incidentes: sanitizeIncidentesForServer(ex.incidentes),
             dirty: ex.dirty,
             updatedAt: Date.now()
           }));
@@ -2151,7 +2428,7 @@
         ex.submitting = false;
         ex.radicado = res.radicado;
         ex.questions = res.questions || [];
-        ex.respuestas = Object.assign({}, res.respuestas || {});
+        ex.respuestas = deepCloneRespuestas(res.respuestas || {});
         ex.tiempos = Object.assign({}, res.tiempos || {});
         ex.strikes = res.strikes || 0;
         ex.incidentes = Array.isArray(res.incidentes) ? res.incidentes.slice() : [];
@@ -2183,7 +2460,7 @@
           (localBackup.dirty && localSeq >= serverSeq)
         );
         if (usarCopiaLocal && localBackup.respuestas && typeof localBackup.respuestas === 'object') {
-          ex.respuestas = Object.assign({}, ex.respuestas, localBackup.respuestas);
+          ex.respuestas = Object.assign({}, ex.respuestas, deepCloneRespuestas(localBackup.respuestas));
           if (localBackup.tiempos && typeof localBackup.tiempos === 'object') {
             ex.tiempos = Object.assign({}, ex.tiempos, localBackup.tiempos);
           }
@@ -2191,11 +2468,12 @@
           ex.dirtyVersion = 1;
         }
 
-        // Ubicar en la primera pregunta sin responder si está retomando
+        // Ubicar en la primera pregunta sin responder o incompleta si está retomando
         let startIdx = 0;
         if (res.resumed) {
           for (let i = 0; i < ex.questions.length; i++) {
-            if (!ex.respuestas[ex.questions[i].id]) { startIdx = i; break; }
+            const st = getQuestionAnswerStatus(ex.questions[i], ex.respuestas[ex.questions[i].id]);
+            if (st === 'unanswered' || st === 'partial') { startIdx = i; break; }
             startIdx = i;
           }
         }
@@ -2353,10 +2631,206 @@
       }
 
       function formatTimeMMSS(totalSec) {
-        const s = Math.max(0, Math.floor(totalSec));
+        const s = Math.max(0, Math.floor(Number(totalSec) || 0));
         const m = Math.floor(s / 60);
         const r = s % 60;
         return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      /* =====================================================================
+       * TIPOS DE PREGUNTA, VALIDACIÓN DE FORMATO Y RENDERIZADO DEL ESTUDIANTE
+       * ===================================================================== */
+      const QUESTION_TYPES = ['UNICA', 'MULTIPLE', 'VF', 'EMPAREJAR', 'ORDENAR', 'CORTA', 'ABIERTA'];
+      const QUESTION_TYPE_LABELS = {
+        UNICA: 'Selección única',
+        MULTIPLE: 'Selección múltiple',
+        VF: 'Verdadero / Falso',
+        EMPAREJAR: 'Emparejar',
+        ORDENAR: 'Ordenar',
+        CORTA: 'Respuesta corta',
+        ABIERTA: 'Pregunta abierta'
+      };
+      const QUESTION_TYPE_HINTS = {
+        UNICA: 'Selecciona una única respuesta',
+        MULTIPLE: 'Selecciona todas las respuestas correctas',
+        VF: 'Selecciona Verdadero o Falso',
+        EMPAREJAR: 'Relaciona cada elemento de la izquierda con su pareja correspondiente',
+        ORDENAR: 'Ordena los elementos con los botones Subir/Bajar o arrastrándolos',
+        CORTA: 'Escribe una respuesta breve (pegar está deshabilitado)',
+        ABIERTA: 'Desarrolla tu respuesta (pegar está deshabilitado)'
+      };
+
+      function getQuestionType(q) {
+        if (!q || !q.tipo) return 'UNICA';
+        return String(q.tipo).trim().toUpperCase();
+      }
+
+      function getQuestionMaxChars(q) {
+        const raw = q && q.maxCaracteres != null && q.maxCaracteres !== '' ? Number(q.maxCaracteres) : 800;
+        if (!Number.isFinite(raw) || raw < 1) return 800;
+        return Math.min(800, Math.floor(raw));
+      }
+
+      function isQuestionUnavailable(q) {
+        if (!q || typeof q !== 'object') return true;
+        const tipo = getQuestionType(q);
+        if (QUESTION_TYPES.indexOf(tipo) === -1) return true;
+        if (tipo === 'UNICA' || tipo === 'VF' || tipo === 'MULTIPLE') {
+          return !Array.isArray(q.opciones) || q.opciones.length === 0;
+        }
+        if (tipo === 'EMPAREJAR') {
+          return !Array.isArray(q.izquierda) || q.izquierda.length === 0 ||
+                 !Array.isArray(q.derecha) || q.derecha.length === 0;
+        }
+        if (tipo === 'ORDENAR') {
+          return !Array.isArray(q.elementos) || q.elementos.length === 0;
+        }
+        if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+          const maxNum = (q.maxCaracteres != null && q.maxCaracteres !== '') ? Number(q.maxCaracteres) : NaN;
+          const hasMax = Number.isFinite(maxNum) && maxNum >= 1;
+          const hasOptions = Array.isArray(q.opciones) && q.opciones.length > 0;
+          return !hasMax && !hasOptions;
+        }
+        return true;
+      }
+
+      function deepCloneAnswer(val) {
+        if (Array.isArray(val)) return val.slice();
+        if (val && typeof val === 'object') return Object.assign({}, val);
+        return val;
+      }
+
+      function deepCloneRespuestas(map) {
+        const out = {};
+        if (!map || typeof map !== 'object') return out;
+        Object.keys(map).forEach(function (k) {
+          out[k] = deepCloneAnswer(map[k]);
+        });
+        return out;
+      }
+
+      function isCompletePermutation(arr, validIds) {
+        if (!Array.isArray(arr) || !Array.isArray(validIds) || validIds.length === 0) return false;
+        if (arr.length !== validIds.length) return false;
+        const seen = {};
+        for (let i = 0; i < arr.length; i++) {
+          const id = arr[i];
+          if (typeof id !== 'string' || validIds.indexOf(id) === -1 || seen[id]) return false;
+          seen[id] = true;
+        }
+        return true;
+      }
+
+      function sanitizeSingleAnswer(q, val) {
+        if (!q || isQuestionUnavailable(q)) return { valid: false, value: undefined };
+        const tipo = getQuestionType(q);
+        if (tipo === 'UNICA' || tipo === 'VF') {
+          const validIds = (q.opciones || []).map(function (o) { return o.id; });
+          if (typeof val === 'string') {
+            if (val === '' || validIds.indexOf(val) !== -1) return { valid: true, value: val };
+          }
+          return { valid: false, value: undefined };
+        }
+        if (tipo === 'MULTIPLE') {
+          const validIds = (q.opciones || []).map(function (o) { return o.id; });
+          if (Array.isArray(val)) {
+            const seen = {};
+            const clean = [];
+            val.forEach(function (id) {
+              if (typeof id === 'string' && validIds.indexOf(id) !== -1 && !seen[id]) {
+                seen[id] = true;
+                clean.push(id);
+              }
+            });
+            return { valid: true, value: clean };
+          }
+          return { valid: false, value: undefined };
+        }
+        if (tipo === 'EMPAREJAR') {
+          const validLeft = (q.izquierda || []).map(function (x) { return x.id; });
+          const validRight = (q.derecha || []).map(function (x) { return x.id; });
+          if (val && typeof val === 'object' && !Array.isArray(val)) {
+            const clean = {};
+            Object.keys(val).forEach(function (k) {
+              if (validLeft.indexOf(k) !== -1 && typeof val[k] === 'string' && validRight.indexOf(val[k]) !== -1) {
+                clean[k] = val[k];
+              }
+            });
+            return { valid: true, value: clean };
+          }
+          return { valid: false, value: undefined };
+        }
+        if (tipo === 'ORDENAR') {
+          const validElems = (q.elementos || []).map(function (x) { return x.id; });
+          if (Array.isArray(val)) {
+            if (val.length === 0) return { valid: true, value: [] };
+            if (isCompletePermutation(val, validElems)) return { valid: true, value: val.slice() };
+          }
+          return { valid: false, value: undefined };
+        }
+        if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+          const maxCar = getQuestionMaxChars(q);
+          if (typeof val === 'string') {
+            return { valid: true, value: val.slice(0, maxCar) };
+          }
+          return { valid: false, value: undefined };
+        }
+        return { valid: false, value: undefined };
+      }
+
+      function buildSanitizedRespuestas(rawRespuestas, questions) {
+        const out = {};
+        if (!rawRespuestas || typeof rawRespuestas !== 'object') return out;
+        (questions || []).forEach(function (q) {
+          if (!q || !Object.prototype.hasOwnProperty.call(rawRespuestas, q.id)) return;
+          const sanitized = sanitizeSingleAnswer(q, rawRespuestas[q.id]);
+          if (sanitized.valid) {
+            out[q.id] = deepCloneAnswer(sanitized.value);
+          }
+        });
+        return out;
+      }
+
+      function getQuestionAnswerStatus(q, val) {
+        if (!q || isQuestionUnavailable(q)) return 'unavailable';
+        const tipo = getQuestionType(q);
+        if (tipo === 'UNICA' || tipo === 'VF') {
+          const validIds = (q.opciones || []).map(function (o) { return o.id; });
+          return (typeof val === 'string' && validIds.indexOf(val) !== -1) ? 'complete' : 'unanswered';
+        }
+        if (tipo === 'MULTIPLE') {
+          const validIds = (q.opciones || []).map(function (o) { return o.id; });
+          if (!Array.isArray(val)) return 'unanswered';
+          const count = val.filter(function (id) { return validIds.indexOf(id) !== -1; }).length;
+          return count > 0 ? 'complete' : 'unanswered';
+        }
+        if (tipo === 'EMPAREJAR') {
+          const validLeft = (q.izquierda || []).map(function (x) { return x.id; });
+          const validRight = (q.derecha || []).map(function (x) { return x.id; });
+          if (!val || typeof val !== 'object' || Array.isArray(val)) return 'unanswered';
+          let count = 0;
+          validLeft.forEach(function (lId) {
+            if (typeof val[lId] === 'string' && validRight.indexOf(val[lId]) !== -1) count++;
+          });
+          if (count === 0) return 'unanswered';
+          return count < validLeft.length ? 'partial' : 'complete';
+        }
+        if (tipo === 'ORDENAR') {
+          const validElems = (q.elementos || []).map(function (x) { return x.id; });
+          return isCompletePermutation(val, validElems) ? 'complete' : 'unanswered';
+        }
+        if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+          return (typeof val === 'string' && val.trim().length > 0) ? 'complete' : 'unanswered';
+        }
+        return 'unanswered';
+      }
+
+      function announceExamLive(msg) {
+        const el = $('examLiveRegion');
+        if (el) {
+          el.textContent = '';
+          el.textContent = msg;
+        }
       }
 
       function recordCurrentQuestionTime() {
@@ -2364,8 +2838,114 @@
         const q = ex.questions[ex.currentIndex];
         if (!q || !ex.questionEnteredAt) return;
         const deltaSec = Math.max(0, Math.round((Date.now() - ex.questionEnteredAt) / 1000));
-        ex.tiempos[q.id] = (Number(ex.tiempos[q.id]) || 0) + deltaSec;
-        ex.questionEnteredAt = Date.now();
+        if (deltaSec > 0) {
+          ex.tiempos[q.id] = (Number(ex.tiempos[q.id]) || 0) + deltaSec;
+          ex.questionEnteredAt = Date.now();
+        }
+      }
+
+      function commitExamAnswer(questionId, value) {
+        const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
+        ex.respuestas[questionId] = deepCloneAnswer(value);
+        ex.dirty = true;
+        ex.dirtyVersion++;
+        recordCurrentQuestionTime();
+        // Copia local inmediata; el envío a la nube se agrupa y limita a 1 cada 30 s
+        saveLocalExamBackup();
+        scheduleDirtyAutosave();
+      }
+
+      const MAX_INCIDENTES = 200;
+      const MAX_INCIDENTE_JSON_CHARS = 300;
+      let pasteKeydownGuard = null;
+
+      function parsePasteAttemptCount(detalle) {
+        const m = String(detalle || '').match(/Intentos de pegar bloqueados:\s*(\d+)/i);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (Number.isFinite(n) && n >= 1) return n;
+        }
+        return 1;
+      }
+
+      function truncateIncidentToLimit(inc) {
+        const obj = {
+          hora: String(inc.hora || '').slice(0, 16),
+          tipo: String(inc.tipo || '').slice(0, 40),
+          detalle: String(inc.detalle || ''),
+          pregunta: String(inc.pregunta || '').slice(0, 40)
+        };
+        if (JSON.stringify(obj).length <= MAX_INCIDENTE_JSON_CHARS) return obj;
+        const origDetalle = obj.detalle;
+        let maxLen = Math.min(origDetalle.length, MAX_INCIDENTE_JSON_CHARS);
+        while (maxLen > 0) {
+          obj.detalle = origDetalle.slice(0, maxLen) + '…';
+          const len = JSON.stringify(obj).length;
+          if (len <= MAX_INCIDENTE_JSON_CHARS) return obj;
+          maxLen = Math.max(0, maxLen - Math.max(1, Math.ceil((len - MAX_INCIDENTE_JSON_CHARS) / 2)));
+        }
+        obj.detalle = '';
+        while (obj.pregunta.length > 0 && JSON.stringify(obj).length > MAX_INCIDENTE_JSON_CHARS) {
+          obj.pregunta = obj.pregunta.slice(0, -1);
+        }
+        return obj;
+      }
+
+      function sanitizeIncidentesForServer(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const valid = rawList.filter(function (x) { return x && typeof x === 'object'; });
+        let selected = valid;
+        if (valid.length > MAX_INCIDENTES) {
+          // Nunca descartar alertas de seguridad (todo tipo distinto de PEGAR_BLOQUEADO)
+          const secIdx = [];
+          const otherIdx = [];
+          valid.forEach(function (inc, idx) {
+            if (inc.tipo === 'PEGAR_BLOQUEADO') otherIdx.push(idx);
+            else secIdx.push(idx);
+          });
+          const keep = {};
+          secIdx.slice(0, MAX_INCIDENTES).forEach(function (idx) { keep[idx] = true; });
+          const rem = Math.max(0, MAX_INCIDENTES - secIdx.length);
+          if (rem > 0) {
+            otherIdx.slice(-rem).forEach(function (idx) { keep[idx] = true; });
+          }
+          selected = valid.filter(function (_, idx) { return !!keep[idx]; });
+        }
+        return selected.map(truncateIncidentToLimit);
+      }
+
+      function registerPasteBlockedIncident(questionId) {
+        const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
+        const qId = questionId || ((ex.questions[ex.currentIndex] && ex.questions[ex.currentIndex].id) || '');
+        const nowStr = new Date(Date.now() + state.serverOffsetMs).toTimeString().slice(0, 8);
+        let existing = null;
+        for (let i = 0; i < ex.incidentes.length; i++) {
+          const inc = ex.incidentes[i];
+          if (inc && inc.tipo === 'PEGAR_BLOQUEADO' && inc.pregunta === qId) {
+            existing = inc;
+            break;
+          }
+        }
+        if (existing) {
+          const nextN = parsePasteAttemptCount(existing.detalle) + 1;
+          existing.detalle = 'Intentos de pegar bloqueados: ' + nextN + ' (último ' + nowStr + ')';
+        } else {
+          ex.incidentes.push({
+            hora: nowStr,
+            tipo: 'PEGAR_BLOQUEADO',
+            detalle: 'Intentos de pegar bloqueados: 1 (último ' + nowStr + ')',
+            pregunta: qId
+          });
+        }
+        ex.dirty = true;
+        ex.dirtyVersion++;
+        saveLocalExamBackup();
+        scheduleDirtyAutosave();
+        const notice = $('examPasteNotice');
+        if (notice) notice.classList.remove('hidden');
+        announceExamLive('Pegar texto está bloqueado en esta pregunta.');
       }
 
       function renderCurrentQuestion() {
@@ -2376,10 +2956,15 @@
         ex.questionEnteredAt = Date.now();
         const total = ex.questions.length;
         const num = ex.currentIndex + 1;
+        const tipo = getQuestionType(q);
+        const unavailable = isQuestionUnavailable(q);
 
         $('examProgressBadge').textContent = 'Pregunta ' + num + ' de ' + total;
         $('examProgressFill').style.width = Math.round((num / total) * 100) + '%';
-        $('examQuestionMeta').textContent = q.unidad || 'Evaluación';
+        $('examQuestionMeta').textContent = (q.unidad || 'Evaluación') + (q.puntos != null ? ' • ' + q.puntos + ' pt' + (Number(q.puntos) === 1 ? '' : 's') : '');
+        $('examQuestionHint').textContent = unavailable
+          ? 'Pregunta no disponible'
+          : (QUESTION_TYPE_HINTS[tipo] || 'Responde la pregunta');
 
         // Botones de navegación
         const noBack = !!state.configPublic.navegacion_sin_retroceso;
@@ -2391,35 +2976,444 @@
         // Renderizar enunciado en Canvas HiDPI
         requestAnimationFrame(drawCurrentQuestionCanvas);
 
-        // Renderizar opciones
+        // Renderizar componente según el tipo de pregunta
         const cont = $('examOptionsContainer');
         cont.innerHTML = '';
-        const selectedId = ex.respuestas[q.id] || '';
+        cont.removeAttribute('role');
+        cont.removeAttribute('aria-label');
 
-        q.opciones.forEach(function (opt) {
+        if (unavailable) {
+          renderUnavailableQuestion(cont);
+          return;
+        }
+        if (tipo === 'UNICA' || tipo === 'VF') {
+          renderSingleChoiceQuestion(cont, q, tipo === 'VF');
+        } else if (tipo === 'MULTIPLE') {
+          renderMultipleChoiceQuestion(cont, q);
+        } else if (tipo === 'EMPAREJAR') {
+          renderMatchQuestion(cont, q);
+        } else if (tipo === 'ORDENAR') {
+          renderOrderQuestion(cont, q, null);
+        } else if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+          renderTextQuestion(cont, q, tipo === 'ABIERTA');
+        } else {
+          renderUnavailableQuestion(cont);
+        }
+      }
+
+      function renderUnavailableQuestion(cont) {
+        const box = document.createElement('div');
+        box.className = 'alert alert-warn';
+        box.setAttribute('role', 'status');
+        box.innerHTML =
+          '<div><strong>(Pregunta no disponible)</strong><br />' +
+          'Esta pregunta no pudo cargarse con sus opciones. Puedes avanzar a la siguiente pregunta sin inconvenientes.</div>';
+        cont.appendChild(box);
+      }
+
+      function renderSingleChoiceQuestion(cont, q, isVF) {
+        const ex = state.exam;
+        const selectedId = typeof ex.respuestas[q.id] === 'string' ? ex.respuestas[q.id] : '';
+        cont.setAttribute('role', 'radiogroup');
+        cont.setAttribute('aria-label', isVF ? 'Opciones Verdadero o Falso' : 'Opciones de selección única');
+
+        q.opciones.forEach(function (opt, idx) {
           const card = document.createElement('div');
           card.className = 'option-card' + (selectedId === opt.id ? ' selected' : '');
           card.setAttribute('role', 'radio');
+          card.setAttribute('tabindex', '0');
           card.setAttribute('aria-checked', selectedId === opt.id ? 'true' : 'false');
-          card.innerHTML = '<div class="option-radio"></div><div>' + escapeHtml(opt.texto) + '</div>';
+          card.innerHTML = '<div class="option-radio" aria-hidden="true"></div><div>' + escapeHtml(opt.texto) + '</div>';
           card.addEventListener('click', function () {
             selectOption(q.id, opt.id);
+          });
+          card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectOption(q.id, opt.id);
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              const cards = cont.querySelectorAll('.option-card');
+              const next = (idx + 1) % cards.length;
+              cards[next].focus();
+              selectOption(q.id, q.opciones[next].id);
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const cards = cont.querySelectorAll('.option-card');
+              const prev = (idx - 1 + cards.length) % cards.length;
+              cards[prev].focus();
+              selectOption(q.id, q.opciones[prev].id);
+            }
           });
           cont.appendChild(card);
         });
       }
 
+      function renderMultipleChoiceQuestion(cont, q) {
+        const ex = state.exam;
+        const current = Array.isArray(ex.respuestas[q.id]) ? ex.respuestas[q.id] : [];
+        cont.setAttribute('role', 'group');
+        cont.setAttribute('aria-label', 'Opciones de selección múltiple');
+
+        q.opciones.forEach(function (opt) {
+          const isSelected = current.indexOf(opt.id) !== -1;
+          const card = document.createElement('div');
+          card.className = 'option-card' + (isSelected ? ' selected' : '');
+          card.setAttribute('role', 'checkbox');
+          card.setAttribute('tabindex', '0');
+          card.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+          card.innerHTML = '<div class="option-checkbox" aria-hidden="true"></div><div>' + escapeHtml(opt.texto) + '</div>';
+          const toggle = function () {
+            if (!ex.active || ex.frozen || ex.submitting) return;
+            const prevArr = Array.isArray(ex.respuestas[q.id]) ? ex.respuestas[q.id] : [];
+            const set = {};
+            prevArr.forEach(function (id) { set[id] = true; });
+            if (set[opt.id]) delete set[opt.id];
+            else set[opt.id] = true;
+            const ordered = q.opciones
+              .map(function (o) { return o.id; })
+              .filter(function (id) { return !!set[id]; });
+            commitExamAnswer(q.id, ordered);
+            renderMultipleSelectionOnly(q.id);
+          };
+          card.addEventListener('click', toggle);
+          card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggle();
+            }
+          });
+          cont.appendChild(card);
+        });
+      }
+
+      function renderMultipleSelectionOnly(questionId) {
+        const ex = state.exam;
+        const q = ex.questions[ex.currentIndex];
+        if (!q || q.id !== questionId) return;
+        const current = Array.isArray(ex.respuestas[q.id]) ? ex.respuestas[q.id] : [];
+        const cards = $('examOptionsContainer').querySelectorAll('.option-card');
+        q.opciones.forEach(function (opt, idx) {
+          if (cards[idx]) {
+            const sel = current.indexOf(opt.id) !== -1;
+            cards[idx].classList.toggle('selected', sel);
+            cards[idx].setAttribute('aria-checked', sel ? 'true' : 'false');
+          }
+        });
+      }
+
+      function renderMatchQuestion(cont, q) {
+        const ex = state.exam;
+        const saved = (ex.respuestas[q.id] && typeof ex.respuestas[q.id] === 'object' && !Array.isArray(ex.respuestas[q.id]))
+          ? Object.assign({}, ex.respuestas[q.id])
+          : {};
+        cont.setAttribute('role', 'group');
+        cont.setAttribute('aria-label', 'Emparejar elementos');
+
+        const list = document.createElement('div');
+        list.className = 'match-list';
+
+        q.izquierda.forEach(function (izq, idx) {
+          const row = document.createElement('div');
+          row.className = 'match-row';
+          const selId = 'examMatchSelect_' + idx;
+
+          const lbl = document.createElement('label');
+          lbl.className = 'match-left';
+          lbl.setAttribute('for', selId);
+          lbl.textContent = izq.texto;
+
+          const sel = document.createElement('select');
+          sel.id = selId;
+          sel.className = 'form-select match-select';
+          sel.setAttribute('data-left-id', izq.id);
+          if (ex.frozen) sel.disabled = true;
+
+          const emptyOpt = document.createElement('option');
+          emptyOpt.value = '';
+          emptyOpt.textContent = '— Selecciona una opción —';
+          sel.appendChild(emptyOpt);
+
+          q.derecha.forEach(function (der) {
+            const o = document.createElement('option');
+            o.value = der.id;
+            o.textContent = der.texto;
+            sel.appendChild(o);
+          });
+
+          const validRight = q.derecha.map(function (d) { return d.id; });
+          sel.value = (typeof saved[izq.id] === 'string' && validRight.indexOf(saved[izq.id]) !== -1) ? saved[izq.id] : '';
+
+          sel.addEventListener('change', function () {
+            if (!ex.active || ex.frozen || ex.submitting) return;
+            const currentMap = (ex.respuestas[q.id] && typeof ex.respuestas[q.id] === 'object' && !Array.isArray(ex.respuestas[q.id]))
+              ? Object.assign({}, ex.respuestas[q.id])
+              : {};
+            if (sel.value && validRight.indexOf(sel.value) !== -1) {
+              currentMap[izq.id] = sel.value;
+            } else {
+              delete currentMap[izq.id];
+            }
+            commitExamAnswer(q.id, currentMap);
+          });
+
+          row.appendChild(lbl);
+          row.appendChild(sel);
+          list.appendChild(row);
+        });
+
+        cont.appendChild(list);
+      }
+
+      function renderOrderQuestion(cont, q, focusAfter) {
+        const ex = state.exam;
+        cont.innerHTML = '';
+        cont.setAttribute('role', 'group');
+        cont.setAttribute('aria-label', 'Ordenar elementos');
+
+        const elemMap = {};
+        const validIds = q.elementos.map(function (el) {
+          elemMap[el.id] = el;
+          return el.id;
+        });
+
+        const saved = ex.respuestas[q.id];
+        const touched = isCompletePermutation(saved, validIds);
+        const currentOrder = touched ? saved.slice() : validIds.slice();
+
+        const ul = document.createElement('ul');
+        ul.className = 'order-list';
+        ul.setAttribute('role', 'list');
+        ul.setAttribute('aria-label', 'Lista de elementos para ordenar');
+
+        let draggedId = null;
+
+        function applyOrder(newOrder, movedId, preferredDir) {
+          if (!ex.active || ex.frozen || ex.submitting) return;
+          if (!isCompletePermutation(newOrder, validIds)) return;
+          commitExamAnswer(q.id, newOrder);
+          const newIdx = movedId ? newOrder.indexOf(movedId) : -1;
+          if (movedId && newIdx !== -1) {
+            announceExamLive(elemMap[movedId].texto + ' movido a la posición ' + (newIdx + 1) + ' de ' + newOrder.length);
+          }
+          renderOrderQuestion(cont, q, movedId ? { id: movedId, dir: preferredDir } : null);
+        }
+
+        currentOrder.forEach(function (id, idx) {
+          const item = elemMap[id];
+          const li = document.createElement('li');
+          li.className = 'order-item';
+          li.setAttribute('role', 'listitem');
+          li.setAttribute('data-elem-id', id);
+          li.setAttribute('draggable', ex.frozen ? 'false' : 'true');
+
+          const pos = document.createElement('span');
+          pos.className = 'order-pos';
+          pos.setAttribute('aria-hidden', 'true');
+          pos.textContent = String(idx + 1);
+
+          const handle = document.createElement('span');
+          handle.className = 'order-handle';
+          handle.setAttribute('aria-hidden', 'true');
+          handle.textContent = '⋮⋮';
+
+          const textEl = document.createElement('span');
+          textEl.className = 'order-text';
+          textEl.textContent = item.texto;
+
+          const actions = document.createElement('div');
+          actions.className = 'order-actions';
+
+          const btnUp = document.createElement('button');
+          btnUp.type = 'button';
+          btnUp.className = 'btn btn-outline btn-sm order-btn-up';
+          btnUp.textContent = '↑ Subir';
+          btnUp.setAttribute('aria-label', 'Subir ' + item.texto);
+          btnUp.disabled = ex.frozen || idx === 0;
+          btnUp.addEventListener('click', function () {
+            if (idx <= 0) return;
+            const nextOrder = currentOrder.slice();
+            const tmp = nextOrder[idx - 1];
+            nextOrder[idx - 1] = nextOrder[idx];
+            nextOrder[idx] = tmp;
+            applyOrder(nextOrder, id, 'up');
+          });
+
+          const btnDown = document.createElement('button');
+          btnDown.type = 'button';
+          btnDown.className = 'btn btn-outline btn-sm order-btn-down';
+          btnDown.textContent = '↓ Bajar';
+          btnDown.setAttribute('aria-label', 'Bajar ' + item.texto);
+          btnDown.disabled = ex.frozen || idx === currentOrder.length - 1;
+          btnDown.addEventListener('click', function () {
+            if (idx >= currentOrder.length - 1) return;
+            const nextOrder = currentOrder.slice();
+            const tmp = nextOrder[idx + 1];
+            nextOrder[idx + 1] = nextOrder[idx];
+            nextOrder[idx] = tmp;
+            applyOrder(nextOrder, id, 'down');
+          });
+
+          li.addEventListener('dragstart', function (e) {
+            if (ex.frozen || ex.submitting) { e.preventDefault(); return; }
+            draggedId = id;
+            li.classList.add('dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              try { e.dataTransfer.setData('text/plain', id); } catch (err) {}
+            }
+          });
+          li.addEventListener('dragover', function (e) {
+            if (ex.frozen || ex.submitting) return;
+            e.preventDefault();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            li.classList.add('drag-over');
+          });
+          li.addEventListener('dragleave', function () {
+            li.classList.remove('drag-over');
+          });
+          li.addEventListener('drop', function (e) {
+            e.preventDefault();
+            li.classList.remove('drag-over');
+            const srcId = draggedId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+            if (!srcId || srcId === id) return;
+            const fromIdx = currentOrder.indexOf(srcId);
+            const toIdx = currentOrder.indexOf(id);
+            if (fromIdx === -1 || toIdx === -1) return;
+            const nextOrder = currentOrder.slice();
+            nextOrder.splice(fromIdx, 1);
+            nextOrder.splice(toIdx, 0, srcId);
+            applyOrder(nextOrder, srcId, null);
+          });
+          li.addEventListener('dragend', function () {
+            draggedId = null;
+            li.classList.remove('dragging');
+            ul.querySelectorAll('.order-item').forEach(function (el) { el.classList.remove('drag-over'); });
+          });
+
+          actions.appendChild(btnUp);
+          actions.appendChild(btnDown);
+          li.appendChild(pos);
+          li.appendChild(handle);
+          li.appendChild(textEl);
+          li.appendChild(actions);
+          ul.appendChild(li);
+        });
+
+        cont.appendChild(ul);
+
+        const statusBar = document.createElement('div');
+        statusBar.className = 'order-status-bar';
+        if (touched) {
+          statusBar.innerHTML = '<span class="badge badge-ok">Orden registrado</span><span class="text-muted">Puedes seguir ajustando las posiciones antes de avanzar.</span>';
+        } else {
+          const msg = document.createElement('span');
+          msg.className = 'text-muted';
+          msg.textContent = 'Aún no has modificado el orden. Mueve algún elemento o confirma si este orden ya es el correcto.';
+          const btnConfirm = document.createElement('button');
+          btnConfirm.type = 'button';
+          btnConfirm.className = 'btn btn-outline btn-sm order-confirm-btn';
+          btnConfirm.textContent = 'Confirmar este orden';
+          btnConfirm.disabled = ex.frozen;
+          btnConfirm.addEventListener('click', function () {
+            applyOrder(currentOrder.slice(), null, null);
+            announceExamLive('Orden actual confirmado.');
+          });
+          statusBar.appendChild(msg);
+          statusBar.appendChild(btnConfirm);
+        }
+        cont.appendChild(statusBar);
+
+        if (focusAfter && focusAfter.id) {
+          const targetLi = ul.querySelector('li[data-elem-id="' + focusAfter.id + '"]');
+          if (targetLi) {
+            const pref = focusAfter.dir === 'down' ? '.order-btn-down' : '.order-btn-up';
+            const alt = focusAfter.dir === 'down' ? '.order-btn-up' : '.order-btn-down';
+            const b1 = targetLi.querySelector(pref);
+            const b2 = targetLi.querySelector(alt);
+            if (b1 && !b1.disabled) b1.focus();
+            else if (b2 && !b2.disabled) b2.focus();
+          }
+        }
+      }
+
+      function renderTextQuestion(cont, q, isAbierta) {
+        const ex = state.exam;
+        const maxCar = getQuestionMaxChars(q);
+        const savedText = typeof ex.respuestas[q.id] === 'string' ? ex.respuestas[q.id].slice(0, maxCar) : '';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'exam-text-wrap';
+
+        const lbl = document.createElement('label');
+        lbl.className = 'form-label';
+        lbl.setAttribute('for', 'examTextInput');
+        lbl.textContent = isAbierta ? 'Tu respuesta abierta' : 'Tu respuesta corta';
+
+        const field = document.createElement(isAbierta ? 'textarea' : 'input');
+        if (!isAbierta) field.type = 'text';
+        else field.rows = 6;
+        field.id = 'examTextInput';
+        field.className = (isAbierta ? 'form-textarea exam-textarea' : 'form-input exam-text-input') + ' exam-text-field';
+        field.setAttribute('maxlength', String(maxCar));
+        field.setAttribute('autocomplete', 'off');
+        field.setAttribute('aria-describedby', 'examCharCounter examPasteNotice');
+        field.placeholder = isAbierta
+          ? 'Redacta tu respuesta con tus propias palabras...'
+          : 'Escribe aquí tu respuesta...';
+        field.value = savedText;
+        if (ex.frozen) field.disabled = true;
+
+        const footer = document.createElement('div');
+        footer.className = 'exam-text-footer';
+
+        const counter = document.createElement('span');
+        counter.id = 'examCharCounter';
+        counter.className = 'char-counter' + (savedText.length >= maxCar ? ' at-limit' : '');
+        counter.setAttribute('aria-live', 'polite');
+        counter.textContent = savedText.length + ' / ' + maxCar + ' caracteres';
+
+        const pasteNotice = document.createElement('span');
+        pasteNotice.id = 'examPasteNotice';
+        pasteNotice.className = 'paste-notice hidden';
+        pasteNotice.setAttribute('role', 'status');
+        pasteNotice.setAttribute('aria-live', 'polite');
+        pasteNotice.textContent = 'Pegar texto está bloqueado en esta pregunta.';
+
+        field.addEventListener('input', function () {
+          if (!ex.active || ex.frozen || ex.submitting) return;
+          if (field.value.length > maxCar) {
+            field.value = field.value.slice(0, maxCar);
+          }
+          const len = field.value.length;
+          counter.textContent = len + ' / ' + maxCar + ' caracteres';
+          counter.classList.toggle('at-limit', len >= maxCar);
+          commitExamAnswer(q.id, field.value);
+        });
+
+        field.addEventListener('paste', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (pasteKeydownGuard === q.id) {
+            pasteKeydownGuard = null;
+            return;
+          }
+          registerPasteBlockedIncident(q.id);
+        });
+
+        footer.appendChild(counter);
+        footer.appendChild(pasteNotice);
+        wrap.appendChild(lbl);
+        wrap.appendChild(field);
+        wrap.appendChild(footer);
+        cont.appendChild(wrap);
+      }
+
       function selectOption(questionId, optId) {
         const ex = state.exam;
         if (!ex.active || ex.frozen || ex.submitting) return;
-        ex.respuestas[questionId] = optId;
-        ex.dirty = true;
-        ex.dirtyVersion++;
+        commitExamAnswer(questionId, optId);
         renderOptionsSelectionOnly(questionId);
-        recordCurrentQuestionTime();
-        // Copia local inmediata; el envío a la nube se agrupa y limita a 1 cada 30 s
-        saveLocalExamBackup();
-        scheduleDirtyAutosave();
       }
 
       function renderOptionsSelectionOnly(questionId) {
@@ -2428,7 +3422,7 @@
         if (!q || q.id !== questionId) return;
         const selectedId = ex.respuestas[q.id] || '';
         const cards = $('examOptionsContainer').querySelectorAll('.option-card');
-        q.opciones.forEach(function (opt, idx) {
+        (q.opciones || []).forEach(function (opt, idx) {
           if (cards[idx]) {
             cards[idx].classList.toggle('selected', selectedId === opt.id);
             cards[idx].setAttribute('aria-checked', selectedId === opt.id ? 'true' : 'false');
@@ -2451,16 +3445,38 @@
         const ex = state.exam;
         if (!ex.active || ex.frozen || ex.submitting) return;
         const q = ex.questions[ex.currentIndex];
-        if (!ex.respuestas[q.id]) {
+        const status = getQuestionAnswerStatus(q, ex.respuestas[q.id]);
+        if (status === 'unanswered' || status === 'partial') {
+          const tipo = getQuestionType(q);
+          let title = 'Pregunta sin responder';
+          let msg = 'Aún no has seleccionado una opción para esta pregunta.';
+          let advanceLabel = 'Avanzar sin responder';
+          if (tipo === 'EMPAREJAR' && status === 'partial') {
+            title = 'Respuesta incompleta';
+            msg = 'Aún tienes elementos sin emparejar en esta pregunta.';
+            advanceLabel = 'Avanzar incompleta';
+          } else if (tipo === 'EMPAREJAR') {
+            title = 'Pregunta sin responder';
+            msg = 'Aún no has emparejado ningún elemento en esta pregunta.';
+          } else if (tipo === 'ORDENAR') {
+            title = 'Orden sin confirmar';
+            msg = 'Aún no has ordenado ni confirmado el orden de los elementos en esta pregunta.';
+          } else if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+            title = 'Respuesta vacía';
+            msg = 'Aún no has escrito una respuesta para esta pregunta.';
+          } else if (tipo === 'MULTIPLE') {
+            title = 'Pregunta sin responder';
+            msg = 'Aún no has seleccionado ninguna opción para esta pregunta.';
+          }
           openModal(
-            'Pregunta sin responder',
-            '<p>Aún no has seleccionado una opción para esta pregunta. ' +
+            title,
+            '<p>' + msg + ' ' +
             (state.configPublic.navegacion_sin_retroceso ? 'Recuerda que <strong>no podrás regresar</strong> a esta pregunta si avanzas.' : '') +
             '</p>',
             [
               { label: 'Volver y responder', cls: 'btn-primary', onClick: closeModal },
               {
-                label: 'Avanzar sin responder',
+                label: advanceLabel,
                 cls: 'btn-outline',
                 onClick: function () {
                   closeModal();
@@ -2491,11 +3507,27 @@
       $('btnFinishExam').addEventListener('click', function () {
         const ex = state.exam;
         if (!ex.active || ex.frozen || ex.submitting) return;
-        const answered = Object.keys(ex.respuestas).filter(function (k) { return !!ex.respuestas[k]; }).length;
+        let answered = 0;
+        let partialCount = 0;
+        ex.questions.forEach(function (item) {
+          const st = getQuestionAnswerStatus(item, ex.respuestas[item.id]);
+          if (st === 'complete') answered++;
+          else if (st === 'partial') partialCount++;
+        });
         const total = ex.questions.length;
+        const curQ = ex.questions[ex.currentIndex];
+        const curStatus = curQ ? getQuestionAnswerStatus(curQ, ex.respuestas[curQ.id]) : 'complete';
+        let extraWarn = '';
+        if (partialCount > 0) {
+          extraWarn += '<p class="mt-12" style="color:var(--warn);"><strong>Atención:</strong> Tienes ' + partialCount + ' pregunta(s) con respuesta incompleta.</p>';
+        }
+        if (curStatus === 'unanswered' || curStatus === 'partial') {
+          extraWarn += '<p class="mt-12" style="color:var(--warn);"><strong>Atención:</strong> La pregunta actual está sin completar.</p>';
+        }
         openModal(
           'Confirmar entrega oficial',
           '<p>Has respondido <strong>' + answered + ' de ' + total + '</strong> preguntas.</p>' +
+          extraWarn +
           '<p class="mt-12 text-muted">Una vez enviado el examen al servidor, tu intento quedará cerrado definitivamente.</p>',
           [
             { label: 'Revisar', cls: 'btn-outline', onClick: closeModal },
@@ -2663,10 +3695,10 @@
           return {
             cedula: state.student.cedula,
             radicado: ex.radicado,
-            respuestas: Object.assign({}, ex.respuestas),
+            respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
             tiempos: Object.assign({}, ex.tiempos),
             strikes: ex.strikes,
-            incidentes: ex.incidentes.slice(),
+            incidentes: sanitizeIncidentesForServer(ex.incidentes),
             seq: seqToSend,
             clientTimeMs: Date.now()
           };
@@ -2784,6 +3816,19 @@
         document.addEventListener('keydown', function (e) {
           if (!state.exam.active) return;
           const k = (e.key || '').toLowerCase();
+          // En campos de texto (CORTA/ABIERTA), Ctrl+V/Cmd+V no cuenta como strike:
+          // bloquea el pegado y registra PEGAR_BLOQUEADO una sola vez sin strike.
+          if ((e.ctrlKey || e.metaKey) && k === 'v' && e.target && e.target.closest && e.target.closest('.exam-text-field')) {
+            e.preventDefault();
+            const qCur = state.exam.questions[state.exam.currentIndex];
+            const qId = (qCur && qCur.id) || '';
+            registerPasteBlockedIncident(qId);
+            pasteKeydownGuard = qId;
+            Promise.resolve().then(function () {
+              if (pasteKeydownGuard === qId) pasteKeydownGuard = null;
+            });
+            return;
+          }
           if (
             k === 'f12' || k === 'printscreen' ||
             ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'p', 'u', 's'].indexOf(k) !== -1) ||
@@ -2844,10 +3889,10 @@
         saveLocalExamBackup();
 
         const frozenSnapshot = {
-          respuestas: Object.assign({}, ex.respuestas),
+          respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
           tiempos: Object.assign({}, ex.tiempos),
           strikes: ex.strikes,
-          incidentes: ex.incidentes.slice()
+          incidentes: sanitizeIncidentesForServer(ex.incidentes)
         };
 
         // Congelar interfaz con aviso claro
@@ -2857,6 +3902,12 @@
         $('btnFinishExam').disabled = true;
         $('examOptionsContainer').querySelectorAll('.option-card').forEach(function (card) {
           card.setAttribute('aria-disabled', 'true');
+        });
+        $('examOptionsContainer').querySelectorAll('input, textarea, select, button').forEach(function (ctrl) {
+          ctrl.disabled = true;
+        });
+        $('examOptionsContainer').querySelectorAll('.order-item').forEach(function (item) {
+          item.setAttribute('draggable', 'false');
         });
         const banner = $('examTimeUpBanner');
         banner.textContent = 'Tiempo agotado. Tus respuestas quedaron congeladas y el examen se enviará automáticamente en unos segundos. No cierres esta ventana.';
@@ -2881,10 +3932,10 @@
         if (btnRetry) btnRetry.disabled = true;
 
         const base = frozenSnapshot || {
-          respuestas: Object.assign({}, ex.respuestas),
+          respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
           tiempos: Object.assign({}, ex.tiempos),
           strikes: ex.strikes,
-          incidentes: ex.incidentes.slice()
+          incidentes: sanitizeIncidentesForServer(ex.incidentes)
         };
 
         const payload = {
@@ -2893,7 +3944,7 @@
           respuestas: base.respuestas,
           tiempos: base.tiempos,
           strikes: base.strikes,
-          incidentes: base.incidentes,
+          incidentes: sanitizeIncidentesForServer(base.incidentes),
           motivo: motivo || 'NORMAL',
           clientTimeMs: Date.now(),
           diagnostico: state.diagnostico
@@ -2978,6 +4029,9 @@
         $('recFecha').textContent = rec.fechaEntrega || '—';
         $('recRespuestas').textContent = (rec.totalRespondidas != null ? rec.totalRespondidas : 0) + ' de ' + (rec.totalPreguntas || 0);
         $('recEstado').textContent = rec.estado || 'FINALIZADO';
+        const hasPendientes = Boolean(rec && (rec.notaProvisional || Number(rec.pendientesManual) > 0));
+        const noteEl = $('recPendingManualNote');
+        if (noteEl) noteEl.classList.toggle('hidden', !hasPendientes);
       }
 
       $('btnReceiptExit').addEventListener('click', function () {
@@ -3064,13 +4118,22 @@
       }
 
       /* =====================================================================
-       * 5. PANEL DOCENTE (5 PESTAÑAS)
+       * 5. PANEL DOCENTE (6 PESTAÑAS)
        * ===================================================================== */
+      function activateTeacherTab(targetId) {
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          const isTarget = b.getAttribute('data-tab') === targetId;
+          b.classList.toggle('active', isTarget);
+          b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+        });
+        document.querySelectorAll('.tab-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === targetId);
+        });
+      }
+
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          const target = btn.getAttribute('data-tab');
-          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
-          document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.toggle('active', p.id === target); });
+          activateTeacherTab(btn.getAttribute('data-tab'));
         });
       });
 
@@ -3078,6 +4141,8 @@
       $('btnTeacherLogout').addEventListener('click', function () {
         state.role = null;
         state.teacherCode = '';
+        state.teacherData.currentDetail = null;
+        state.teacherData.currentGradeDetail = null;
         $('btnLoginReset').click();
         showView('view-login');
       });
@@ -3101,6 +4166,7 @@
           populateDetailStudentSelect();
           renderTeacherBankTab();
           renderTeacherStudentsTab();
+          renderTeacherGradeOpenTab();
         } catch (err) {
           showToast('Error sincronizando panel docente: ' + err.message, 'err');
         }
@@ -3159,8 +4225,10 @@
       /* --- TAB 2: RESULTADOS EN VIVO --- */
       function getMergedResultsRows() {
         const resMap = {};
+        const seenCedulas = {};
         state.teacherData.results.forEach(function (r) { resMap[r.cedula] = r; });
-        return state.teacherData.students.map(function (s) {
+        const rows = state.teacherData.students.map(function (s) {
+          seenCedulas[s.cedula] = true;
           const r = resMap[s.cedula];
           return {
             cedula: s.cedula,
@@ -3168,15 +4236,38 @@
             grupo: s.grupo,
             modalidad: s.modalidad,
             estado: r ? r.estado : 'PENDIENTE',
-            nota: r && r.nota !== '' ? r.nota : '',
-            aciertos: r && r.aciertos !== '' ? r.aciertos : '',
+            nota: r && r.nota !== '' && r.nota != null ? r.nota : '',
+            aciertos: r && r.aciertos !== '' && r.aciertos != null ? r.aciertos : '',
             total: r ? r.total : s.numPreguntas,
-            pctU3: r && r.pctU3 !== '' ? r.pctU3 : '',
-            pctU4: r && r.pctU4 !== '' ? r.pctU4 : '',
-            alertas: r ? r.alertasTotales : 0,
-            radicado: r ? r.radicado : ''
+            pctU3: r && r.pctU3 !== '' && r.pctU3 != null ? r.pctU3 : '',
+            pctU4: r && r.pctU4 !== '' && r.pctU4 != null ? r.pctU4 : '',
+            alertas: r ? (r.alertasTotales || 0) : 0,
+            radicado: r ? r.radicado : '',
+            pendientesManual: r ? (Number(r.pendientesManual) || 0) : 0,
+            notaProvisional: Boolean(r && r.notaProvisional)
           };
         });
+        state.teacherData.results.forEach(function (r) {
+          if (!seenCedulas[r.cedula]) {
+            rows.push({
+              cedula: r.cedula,
+              nombre: r.nombre || r.cedula,
+              grupo: r.grupo || '',
+              modalidad: r.modalidad || '',
+              estado: r.estado || 'FINALIZADO',
+              nota: r.nota !== '' && r.nota != null ? r.nota : '',
+              aciertos: r.aciertos !== '' && r.aciertos != null ? r.aciertos : '',
+              total: r.total || 0,
+              pctU3: r.pctU3 !== '' && r.pctU3 != null ? r.pctU3 : '',
+              pctU4: r.pctU4 !== '' && r.pctU4 != null ? r.pctU4 : '',
+              alertas: r.alertasTotales || 0,
+              radicado: r.radicado || '',
+              pendientesManual: Number(r.pendientesManual) || 0,
+              notaProvisional: Boolean(r.notaProvisional)
+            });
+          }
+        });
+        return rows;
       }
 
       function renderTeacherResultsTab() {
@@ -3218,19 +4309,32 @@
           else if (r.estado === 'EN_CURSO' || r.estado === 'FINALIZADO_TIEMPO') stBadge = 'badge-warn';
           else if (r.estado === 'CIERRE_FORZADO_SEGURIDAD') stBadge = 'badge-danger';
 
+          const provisionalHtml = r.notaProvisional
+            ? ' <span class="badge badge-warn">Provisional</span>' +
+              (r.pendientesManual > 0 ? '<div class="text-muted" style="font-size:11.5px;">' + r.pendientesManual + ' abierta' + (r.pendientesManual === 1 ? '' : 's') + ' pendiente' + (r.pendientesManual === 1 ? '' : 's') + '</div>' : '')
+            : '';
+
+          const actionBtns = r.estado !== 'PENDIENTE'
+            ? '<div class="flex-gap">' +
+                '<button type="button" class="btn btn-outline btn-sm btn-view-det" data-ced="' + escapeHtml(r.cedula) + '">Ver detalle</button>' +
+                ((r.notaProvisional || r.pendientesManual > 0)
+                  ? '<button type="button" class="btn btn-accent btn-sm btn-go-grade-open" data-ced="' + escapeHtml(r.cedula) + '">Calificar</button>'
+                  : '') +
+              '</div>'
+            : '<span class="text-muted">—</span>';
+
           const tr = document.createElement('tr');
+          tr.setAttribute('data-cedula', r.cedula);
           tr.innerHTML =
             '<td><code>' + escapeHtml(r.cedula) + '</code></td>' +
             '<td><strong>' + escapeHtml(r.nombre) + '</strong></td>' +
             '<td>' + escapeHtml(r.grupo) + '</td>' +
             '<td><span class="badge ' + stBadge + '">' + escapeHtml(r.estado) + '</span></td>' +
-            '<td><strong>' + (r.nota !== '' ? Number(r.nota).toFixed(2) : '—') + '</strong></td>' +
+            '<td><strong>' + (r.nota !== '' ? Number(r.nota).toFixed(2) : '—') + '</strong>' + provisionalHtml + '</td>' +
             '<td>' + (r.aciertos !== '' ? (r.aciertos + ' / ' + r.total) : '—') + '</td>' +
             '<td>' + (r.pctU3 !== '' ? (r.pctU3 + '% / ' + r.pctU4 + '%') : '—') + '</td>' +
             '<td><span class="badge ' + (r.alertas > 0 ? 'badge-danger' : 'badge-ok') + '">' + r.alertas + '</span></td>' +
-            '<td>' + (r.estado !== 'PENDIENTE'
-              ? '<button type="button" class="btn btn-outline btn-sm btn-view-det" data-ced="' + escapeHtml(r.cedula) + '">Ver detalle</button>'
-              : '<span class="text-muted">—</span>') + '</td>';
+            '<td>' + actionBtns + '</td>';
           tbody.appendChild(tr);
         });
 
@@ -3238,8 +4342,16 @@
           b.addEventListener('click', function () {
             const ced = b.getAttribute('data-ced');
             $('detailStudentSelect').value = ced;
-            document.querySelector('.tab-btn[data-tab="tab-detail"]').click();
+            activateTeacherTab('tab-detail');
             loadStudentDetail(ced);
+          });
+        });
+
+        tbody.querySelectorAll('.btn-go-grade-open').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const ced = b.getAttribute('data-ced');
+            activateTeacherTab('tab-grade-open');
+            loadGradeOpenForStudent(ced);
           });
         });
       }
@@ -3281,6 +4393,21 @@
         loadStudentDetail(ced);
       });
 
+      function formatStudentRawAnswer(respuesta, opcionElegida) {
+        if (opcionElegida != null && String(opcionElegida).trim() !== '') {
+          return String(opcionElegida);
+        }
+        if (respuesta == null || respuesta === '') return '(Sin respuesta)';
+        if (typeof respuesta === 'string') return respuesta;
+        if (Array.isArray(respuesta)) return respuesta.length ? respuesta.join(', ') : '(Sin respuesta)';
+        if (typeof respuesta === 'object') {
+          const keys = Object.keys(respuesta);
+          if (!keys.length) return '(Sin respuesta)';
+          return keys.map(function (k) { return k + ' → ' + respuesta[k]; }).join(' | ');
+        }
+        return String(respuesta);
+      }
+
       async function loadStudentDetail(cedula) {
         $('detailContentArea').innerHTML = '<p class="text-muted">Cargando detalle desde Google Sheets...</p>';
         $('btnDownloadTxtReport').disabled = true;
@@ -3297,32 +4424,90 @@
           $('btnDownloadTxtReport').disabled = false;
           $('btnResetAttempt').disabled = false;
 
+          const notaProvBadge = d.notaProvisional
+            ? ' <span class="badge badge-warn">Provisional</span>'
+            : '';
+          const pendSub = d.pendientesManual > 0
+            ? ' • ' + d.pendientesManual + ' abierta(s) pendiente(s)'
+            : '';
+
           let html =
             '<div class="grid-4 mb-12">' +
-            '<div class="kpi-card"><div class="kpi-label">Nota</div><div class="kpi-value">' + (d.nota !== '' ? Number(d.nota).toFixed(2) : '—') + '</div><div class="kpi-sub">' + d.aciertos + ' / ' + d.total + ' aciertos</div></div>' +
+            '<div class="kpi-card"><div class="kpi-label">Nota</div><div class="kpi-value">' + (d.nota !== '' && d.nota != null ? Number(d.nota).toFixed(2) : '—') + notaProvBadge + '</div><div class="kpi-sub">' + d.aciertos + ' / ' + d.total + ' aciertos' + escapeHtml(pendSub) + '</div></div>' +
             '<div class="kpi-card"><div class="kpi-label">U3 / U4</div><div class="kpi-value">' + d.pctU3 + '% / ' + d.pctU4 + '%</div><div class="kpi-sub">' + escapeHtml(d.grupo) + ' (' + escapeHtml(d.modalidad) + ')</div></div>' +
             '<div class="kpi-card"><div class="kpi-label">Tiempo Usado</div><div class="kpi-value">' + formatTimeMMSS(d.tiempoUsadoSeg) + '</div><div class="kpi-sub">Inicio: ' + escapeHtml(d.inicioServidor) + '</div></div>' +
             '<div class="kpi-card"><div class="kpi-label">Alertas Seguridad</div><div class="kpi-value" style="color:' + (d.alertasTotales > 0 ? 'var(--danger)' : 'var(--ok)') + ';">' + d.alertasTotales + '</div><div class="kpi-sub">' + escapeHtml(d.estado) + '</div></div>' +
             '</div>';
 
-          if (d.incidentes && d.incidentes.length > 0) {
-            html += '<div class="alert alert-danger"><div><strong>Bitácora de incidentes de seguridad:</strong><ul style="margin:6px 0 0 18px;">';
-            d.incidentes.forEach(function (inc) {
+          const allIncidentes = Array.isArray(d.incidentes) ? d.incidentes : [];
+          const securityIncidents = allIncidentes.filter(function (inc) { return inc && inc.tipo !== 'PEGAR_BLOQUEADO'; });
+          const pasteIncidents = allIncidentes.filter(function (inc) { return inc && inc.tipo === 'PEGAR_BLOQUEADO'; });
+
+          if (securityIncidents.length > 0) {
+            html += '<div class="alert alert-danger" data-box="incidentes-seguridad"><div><strong>Bitácora de incidentes de seguridad:</strong><ul style="margin:6px 0 0 18px;">';
+            securityIncidents.forEach(function (inc) {
               html += '<li>[' + escapeHtml(inc.hora) + '] <strong>' + escapeHtml(inc.tipo) + '</strong>: ' + escapeHtml(inc.detalle) + (inc.pregunta ? ' (Ítem ' + escapeHtml(inc.pregunta) + ')' : '') + '</li>';
             });
             html += '</ul></div></div>';
           }
 
-          html += '<div class="table-wrap"><table><thead><tr><th>#</th><th>Unidad</th><th>Enunciado</th><th>Marcó</th><th>Correcta</th><th>Tiempo</th></tr></thead><tbody>';
-          d.items.forEach(function (it) {
+          if (pasteIncidents.length > 0) {
+            const groupedPaste = {};
+            const pasteOrder = [];
+            pasteIncidents.forEach(function (inc) {
+              const key = inc.pregunta || 'Sin identificar';
+              const n = parsePasteAttemptCount(inc.detalle);
+              if (!groupedPaste[key]) {
+                groupedPaste[key] = { pregunta: key, intentos: 0, hora: inc.hora || '', detalle: inc.detalle || '' };
+                pasteOrder.push(key);
+              }
+              groupedPaste[key].intentos += n;
+              groupedPaste[key].detalle = inc.detalle || groupedPaste[key].detalle;
+            });
+            html += '<div class="alert alert-neutral" data-box="intentos-pegar"><div><strong>Intentos de pegar (no cuentan como alerta de seguridad):</strong><ul style="margin:6px 0 0 18px;">';
+            pasteOrder.forEach(function (key) {
+              const g = groupedPaste[key];
+              html += '<li>Pregunta <code>' + escapeHtml(g.pregunta) + '</code>: <strong>' + g.intentos + ' intento' + (g.intentos === 1 ? '' : 's') + '</strong>' +
+                (g.hora ? ' (primero ' + escapeHtml(g.hora) + ')' : '') +
+                (g.detalle ? ' — ' + escapeHtml(g.detalle) : '') + '</li>';
+            });
+            html += '</ul></div></div>';
+          }
+
+          html += '<div class="table-wrap"><table><thead><tr><th>#</th><th>Unidad / Tipo</th><th>Enunciado</th><th>Respuesta</th><th>Referencia / Rúbrica</th><th>Tiempo</th></tr></thead><tbody>';
+          (d.items || []).forEach(function (it) {
             const flagHtml = it.alertaTiempo ? ' <span class="badge badge-warn">' + escapeHtml(it.alertaTiempo) + '</span>' : '';
+            const tipoIt = String(it.tipo || 'UNICA').toUpperCase();
+            const tipoLabel = QUESTION_TYPE_LABELS[tipoIt] || tipoIt;
+            const ptsHtml = it.puntos != null ? ' • ' + escapeHtml(it.puntos) + ' pt' : '';
+
+            let statusBadge = '';
+            if (it.puntaje === null) {
+              statusBadge = '<span class="badge badge-warn">Pendiente manual</span>';
+            } else if (typeof it.puntaje === 'number') {
+              if (it.puntaje >= 1) {
+                statusBadge = '<span class="badge badge-ok">Correcta (' + (it.puntaje * 5).toFixed(2) + '/5)</span>';
+              } else if (it.puntaje > 0) {
+                statusBadge = '<span class="badge badge-warn">Parcial (' + (it.puntaje * 5).toFixed(2) + '/5)</span>';
+              } else {
+                statusBadge = '<span class="badge badge-danger">' + (tipoIt === 'ABIERTA' ? 'Calificada (0.00/5)' : 'Incorrecta') + '</span>';
+              }
+            } else {
+              statusBadge = '<span class="badge ' + (it.esCorrecta ? 'badge-ok' : 'badge-danger') + '">' + (it.esCorrecta ? 'Correcta' : 'Incorrecta') + '</span>';
+            }
+
+            const respText = formatStudentRawAnswer(it.respuesta, it.opcionElegida);
+            const refText = tipoIt === 'ABIERTA' && it.rubrica
+              ? '<strong>Rúbrica:</strong> ' + escapeHtml(it.rubrica)
+              : escapeHtml(it.opcionCorrecta || '—');
+
             html +=
               '<tr>' +
               '<td>' + it.numero + '</td>' +
-              '<td>' + escapeHtml(it.unidad) + '<br><small class="text-muted">' + escapeHtml(it.id) + '</small></td>' +
+              '<td>' + escapeHtml(it.unidad) + '<br><span class="badge badge-primary">' + escapeHtml(tipoLabel) + '</span><small class="text-muted">' + ptsHtml + '</small><br><small class="text-muted">' + escapeHtml(it.id) + '</small></td>' +
               '<td>' + escapeHtml(it.enunciado) + (it.explicacion ? '<div class="text-muted" style="font-size:12px; margin-top:4px;"><em>Exp.: ' + escapeHtml(it.explicacion) + '</em></div>' : '') + '</td>' +
-              '<td><span class="badge ' + (it.esCorrecta ? 'badge-ok' : 'badge-danger') + '">' + (it.esCorrecta ? 'Correcta' : 'Incorrecta') + '</span><br>' + escapeHtml(it.opcionElegida) + '</td>' +
-              '<td>' + escapeHtml(it.opcionCorrecta) + '</td>' +
+              '<td>' + statusBadge + '<div style="margin-top:4px; white-space:pre-wrap;">' + escapeHtml(respText) + '</div></td>' +
+              '<td style="white-space:pre-wrap;">' + refText + '</td>' +
               '<td>' + it.segundos + 's' + flagHtml + '</td>' +
               '</tr>';
           });
@@ -3365,12 +4550,23 @@
           lines.push('   Correcta:  ' + it.opcionCorrecta);
           lines.push('');
         });
+        const allInc = Array.isArray(d.incidentes) ? d.incidentes : [];
+        const secInc = allInc.filter(function (i) { return i && i.tipo !== 'PEGAR_BLOQUEADO'; });
+        const pasteInc = allInc.filter(function (i) { return i && i.tipo === 'PEGAR_BLOQUEADO'; });
         lines.push('------------------------------------------------------------------------');
         lines.push('INCIDENTES DE SEGURIDAD:');
-        if (d.incidentes && d.incidentes.length) {
-          d.incidentes.forEach(function (i) { lines.push('- [' + i.hora + '] ' + i.tipo + ': ' + i.detalle); });
+        if (secInc.length) {
+          secInc.forEach(function (i) { lines.push('- [' + i.hora + '] ' + i.tipo + ': ' + i.detalle); });
         } else {
           lines.push('Ninguno.');
+        }
+        if (pasteInc.length) {
+          lines.push('------------------------------------------------------------------------');
+          lines.push('INTENTOS DE PEGAR (NO CUENTAN COMO ALERTA DE SEGURIDAD):');
+          pasteInc.forEach(function (i) {
+            const n = parsePasteAttemptCount(i.detalle);
+            lines.push('- [' + (i.hora || '') + '] Pregunta ' + (i.pregunta || 'Sin identificar') + ': ' + n + ' intento(s) — ' + (i.detalle || ''));
+          });
         }
         downloadFile('reporte_' + d.cedula + '_' + d.radicado + '.txt', lines.join('\n'), 'text/plain;charset=utf-8');
       });
@@ -3424,12 +4620,26 @@
         );
       });
 
-      /* --- TAB 4: BANCO DE PREGUNTAS (MÓDULO GENEROSO) --- */
+      /* --- TAB 4: BANCO DE PREGUNTAS (MÓDULO POR TIPOS) --- */
+      function parseQuestionDatos(raw) {
+        if (raw == null || raw === '') return null;
+        if (typeof raw === 'object') return raw;
+        if (typeof raw === 'string') {
+          try {
+            const parsed = JSON.parse(raw);
+            return (parsed && typeof parsed === 'object') ? parsed : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        return null;
+      }
+
       function renderTeacherBankTab() {
         const bank = state.teacherData.bank;
         const active = bank.filter(function (q) { return q.activa === 'SI'; });
-        const u3 = active.filter(function (q) { return q.unidad.indexOf('Unidad 3') !== -1; });
-        const u4 = active.filter(function (q) { return q.unidad.indexOf('Unidad 4') !== -1; });
+        const u3 = active.filter(function (q) { return String(q.unidad || '').indexOf('Unidad 3') !== -1; });
+        const u4 = active.filter(function (q) { return String(q.unidad || '').indexOf('Unidad 4') !== -1; });
 
         $('bankKpiTotal').textContent = active.length;
         $('bankKpiU3').textContent = u3.length;
@@ -3437,6 +4647,17 @@
 
         const hasDemo = bank.some(function (q) { return q.id === 'DEMO-U3-01' || q.id === 'DEMO-U4-01'; });
         $('btnDeleteDemoQs').classList.toggle('hidden', !hasDemo);
+
+        const formatErrors = bank.filter(function (q) { return !!q.errorFormato; });
+        const errBanner = $('bankFormatErrorBanner');
+        if (formatErrors.length > 0) {
+          errBanner.innerHTML = '<div><strong>Error de formato en el banco:</strong> Hay <strong>' + formatErrors.length + '</strong> pregunta(s) con formato inválido (' +
+            formatErrors.map(function (q) { return '<code>' + escapeHtml(q.id) + '</code>'; }).join(', ') +
+            '). Revisa las alertas en la tabla y corrígelas antes del examen.</div>';
+          errBanner.classList.remove('hidden');
+        } else {
+          errBanner.classList.add('hidden');
+        }
 
         const banner = $('bankHealthBanner');
         if (active.length < 25) {
@@ -3451,16 +4672,19 @@
         }
 
         const fUnit = $('bankFilterUnit').value;
+        const fType = $('bankFilterType').value;
         const fDiff = $('bankFilterDiff').value;
         const fAct = $('bankFilterActive').value;
         const qSearch = $('bankSearch').value.trim().toLowerCase();
 
         const filtered = bank.filter(function (item) {
+          const itemTipo = getQuestionType(item);
           if (fUnit !== 'ALL' && item.unidad !== fUnit) return false;
+          if (fType !== 'ALL' && itemTipo !== fType) return false;
           if (fDiff !== 'ALL' && item.dificultad !== fDiff) return false;
           if (fAct !== 'ALL' && item.activa !== fAct) return false;
           if (qSearch) {
-            const hay = (item.id + ' ' + item.enunciado + ' ' + item.subtema).toLowerCase();
+            const hay = (item.id + ' ' + item.enunciado + ' ' + (item.subtema || '') + ' ' + itemTipo).toLowerCase();
             if (hay.indexOf(qSearch) === -1) return false;
           }
           return true;
@@ -3469,17 +4693,25 @@
         const tbody = $('bankTableBody');
         tbody.innerHTML = '';
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="text-muted" style="text-align:center; padding:24px;">El banco de preguntas está vacío o no hay coincidencias. Usa "+ Nueva pregunta" o el "Importador masivo" para cargar tus preguntas.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-muted" style="text-align:center; padding:24px;">El banco de preguntas está vacío o no hay coincidencias. Usa "+ Nueva pregunta" o el "Importador masivo" para cargar tus preguntas.</td></tr>';
           return;
         }
 
         filtered.forEach(function (item) {
+          const tipo = getQuestionType(item);
+          const pts = item.puntos != null && item.puntos !== '' ? item.puntos : 1;
+          const enun = String(item.enunciado || '');
+          const errHtml = item.errorFormato
+            ? '<div class="alert alert-danger" style="margin:6px 0 0; padding:6px 10px; font-size:12px;"><strong>Error de formato:</strong> ' + escapeHtml(item.errorFormato) + '</div>'
+            : '';
+
           const tr = document.createElement('tr');
           tr.innerHTML =
             '<td><code>' + escapeHtml(item.id) + '</code></td>' +
+            '<td><span class="badge badge-primary">' + escapeHtml(tipo) + '</span><br><small class="text-muted">' + escapeHtml(pts) + ' pt' + (Number(pts) === 1 ? '' : 's') + '</small></td>' +
             '<td><strong>' + escapeHtml(item.unidad) + '</strong><br><small class="text-muted">' + escapeHtml(item.subtema || 'Sin subtema') + '</small></td>' +
             '<td><span class="badge badge-neutral">' + escapeHtml(item.dificultad) + '</span></td>' +
-            '<td>' + escapeHtml(item.enunciado.length > 140 ? item.enunciado.slice(0, 140) + '...' : item.enunciado) + '</td>' +
+            '<td>' + escapeHtml(enun.length > 140 ? enun.slice(0, 140) + '...' : enun) + errHtml + '</td>' +
             '<td><label class="switch"><input type="checkbox" class="q-toggle-act" data-id="' + escapeHtml(item.id) + '" ' + (item.activa === 'SI' ? 'checked' : '') + ' /><span class="slider"></span></label></td>' +
             '<td><div class="flex-gap">' +
               '<button type="button" class="btn btn-outline btn-sm q-edit-btn" data-id="' + escapeHtml(item.id) + '">Editar</button>' +
@@ -3535,7 +4767,7 @@
         });
       }
 
-      ['bankFilterUnit', 'bankFilterDiff', 'bankFilterActive'].forEach(function (id) {
+      ['bankFilterUnit', 'bankFilterType', 'bankFilterDiff', 'bankFilterActive'].forEach(function (id) {
         $(id).addEventListener('change', renderTeacherBankTab);
       });
       $('bankSearch').addEventListener('input', renderTeacherBankTab);
@@ -3544,69 +4776,87 @@
       $('btnCloseQEditor').addEventListener('click', function () { $('questionEditorCard').classList.add('hidden'); });
       $('btnCancelQEditor').addEventListener('click', function () { $('questionEditorCard').classList.add('hidden'); });
 
+      $('qTipo').addEventListener('change', function () {
+        $('qEditorValidationAlert').classList.add('hidden');
+        renderQuestionTypeEditor($('qTipo').value, null);
+      });
+
       function openQuestionEditor(item, isDuplicate) {
         $('bulkImportCard').classList.add('hidden');
         $('questionEditorCard').classList.remove('hidden');
+        $('qEditorValidationAlert').classList.add('hidden');
         if (!item) {
           $('qEditorTitle').textContent = 'Crear nueva pregunta';
           $('qEditId').value = '';
           $('qUnidad').value = 'Unidad 3: Gamificación';
+          $('qTipo').value = 'UNICA';
+          $('qPuntos').value = '1';
           $('qDificultad').value = 'Media';
           $('qSubtema').value = '';
           $('qActiva').value = 'SI';
           $('qEnunciado').value = '';
-          $('qOpt1').value = '';
-          $('qOpt2').value = '';
-          $('qOpt3').value = '';
-          $('qOpt4').value = '';
-          $('qCorrecta').value = '1';
           $('qAutor').value = 'Rafael Uribe Álvarez';
           $('qExplicacion').value = '';
+          renderQuestionTypeEditor('UNICA', null);
         } else {
+          const tipo = getQuestionType(item);
+          let datos = parseQuestionDatos(item.datos);
+          if (tipo === 'UNICA' && !datos) {
+            const legacyOpts = [item.opcion1, item.opcion2, item.opcion3, item.opcion4].filter(function (v) { return v != null && String(v).trim() !== ''; });
+            datos = {
+              opciones: legacyOpts.length >= 2 ? legacyOpts : ['', '', '', ''],
+              correcta: parseInt(item.respuestaCorrecta, 10) || 1
+            };
+          }
           $('qEditorTitle').textContent = isDuplicate ? 'Duplicar pregunta (se creará nuevo ID)' : ('Editando pregunta ' + item.id);
           $('qEditId').value = isDuplicate ? '' : item.id;
-          $('qUnidad').value = item.unidad;
+          $('qUnidad').value = item.unidad || 'Unidad 3: Gamificación';
+          $('qTipo').value = QUESTION_TYPES.indexOf(tipo) !== -1 ? tipo : 'UNICA';
+          $('qPuntos').value = String(item.puntos != null && item.puntos !== '' ? item.puntos : 1);
           $('qDificultad').value = item.dificultad || 'Media';
           $('qSubtema').value = item.subtema || '';
           $('qActiva').value = item.activa || 'SI';
           $('qEnunciado').value = item.enunciado || '';
-          $('qOpt1').value = item.opcion1 || '';
-          $('qOpt2').value = item.opcion2 || '';
-          $('qOpt3').value = item.opcion3 || '';
-          $('qOpt4').value = item.opcion4 || '';
-          $('qCorrecta').value = String(item.respuestaCorrecta || 1);
           $('qAutor').value = item.autor || 'Rafael Uribe Álvarez';
           $('qExplicacion').value = item.explicacion || '';
+          renderQuestionTypeEditor($('qTipo').value, datos);
         }
-        updateOptionLengthAssistant();
         $('questionEditorCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      // Asistente anti-patrón de extensión en tiempo real
+      // Asistente anti-patrón de extensión en tiempo real (UNICA)
       function countWords(txt) {
         const t = String(txt || '').trim();
         return t ? t.split(/\s+/).length : 0;
       }
 
       function updateOptionLengthAssistant() {
-        const counts = [
-          countWords($('qOpt1').value),
-          countWords($('qOpt2').value),
-          countWords($('qOpt3').value),
-          countWords($('qOpt4').value)
-        ];
-        const correctIdx = (parseInt($('qCorrecta').value, 10) || 1) - 1;
+        const alertBox = $('qLengthPatternAlert');
+        if ($('qTipo').value !== 'UNICA') {
+          alertBox.classList.add('hidden');
+          return;
+        }
+        const optInputs = Array.from($('qTypeFieldsContainer').querySelectorAll('.q-unica-opt'));
+        const pills = Array.from($('qTypeFieldsContainer').querySelectorAll('.q-unica-wc'));
+        const corrSel = $('qUnicaCorrecta');
+        if (!optInputs.length || !corrSel) {
+          alertBox.classList.add('hidden');
+          return;
+        }
+        const counts = optInputs.map(function (el) { return countWords(el.value); });
+        const correctIdx = Math.max(0, Math.min(counts.length - 1, (parseInt(corrSel.value, 10) || 1) - 1));
         const maxCount = Math.max.apply(null, counts);
-        const othersMax = Math.max.apply(null, counts.filter(function (_, i) { return i !== correctIdx; }));
+        const others = counts.filter(function (_, i) { return i !== correctIdx; });
+        const othersMax = others.length ? Math.max.apply(null, others) : 0;
         const isCorrectStrictlyLongest = (counts[correctIdx] > 0 && counts[correctIdx] > othersMax && counts[correctIdx] >= othersMax + 3);
 
         counts.forEach(function (c, i) {
-          const pill = $('wcOpt' + (i + 1));
-          pill.textContent = c + ' palabra' + (c === 1 ? '' : 's');
-          pill.classList.toggle('longest-warn', isCorrectStrictlyLongest && i === correctIdx);
+          if (pills[i]) {
+            pills[i].textContent = c + ' palabra' + (c === 1 ? '' : 's');
+            pills[i].classList.toggle('longest-warn', isCorrectStrictlyLongest && i === correctIdx);
+          }
         });
 
-        const alertBox = $('qLengthPatternAlert');
         if (isCorrectStrictlyLongest && maxCount > 0) {
           alertBox.innerHTML = '<div><strong>Alerta anti-patrón de extensión:</strong> La respuesta correcta (Opción ' + (correctIdx + 1) + ', ' + counts[correctIdx] + ' palabras) es notablemente más extensa que los distractores (máx. ' + othersMax + ' palabras). Equilibra la extensión para evitar pistas involuntarias.</div>';
           alertBox.classList.remove('hidden');
@@ -3615,19 +4865,482 @@
         }
       }
 
-      ['qOpt1', 'qOpt2', 'qOpt3', 'qOpt4'].forEach(function (id) {
-        $(id).addEventListener('input', updateOptionLengthAssistant);
-      });
-      $('qCorrecta').addEventListener('change', updateOptionLengthAssistant);
+      function renderQuestionTypeEditor(tipo, datos) {
+        const box = $('qTypeFieldsContainer');
+        box.innerHTML = '';
+        $('qLengthPatternAlert').classList.add('hidden');
+        const d = (datos && typeof datos === 'object') ? datos : {};
 
-      // Vista previa en <canvas>
+        if (tipo === 'UNICA') {
+          const opts = Array.isArray(d.opciones) && d.opciones.length >= 2 ? d.opciones.slice(0, 6) : ['', '', '', ''];
+          const correcta = Number.isInteger(d.correcta) ? d.correcta : 1;
+
+          box.innerHTML =
+            '<div class="flex-between mb-12">' +
+              '<strong>Opciones de selección única (2 a 6 opciones)</strong>' +
+              '<button type="button" id="btnAddUnicaOpt" class="btn btn-outline btn-sm">+ Agregar opción</button>' +
+            '</div>' +
+            '<div id="qUnicaOptsList"></div>' +
+            '<div class="form-group mt-12" style="max-width:260px;">' +
+              '<label class="form-label" for="qUnicaCorrecta">Respuesta correcta</label>' +
+              '<select id="qUnicaCorrecta" class="form-select"></select>' +
+            '</div>';
+
+          const list = $('qUnicaOptsList');
+          const sel = $('qUnicaCorrecta');
+
+          function syncCorrectaOptions(preferredVal) {
+            const rows = list.querySelectorAll('.q-unica-row');
+            const prev = preferredVal != null ? String(preferredVal) : sel.value;
+            sel.innerHTML = '';
+            rows.forEach(function (row, idx) {
+              const num = idx + 1;
+              row.querySelector('.q-unica-lbl').textContent = 'Opción ' + num;
+              const opt = document.createElement('option');
+              opt.value = String(num);
+              opt.textContent = 'Opción ' + num;
+              sel.appendChild(opt);
+              const rm = row.querySelector('.q-unica-rm');
+              if (rm) rm.disabled = rows.length <= 2;
+            });
+            sel.value = (parseInt(prev, 10) >= 1 && parseInt(prev, 10) <= rows.length) ? String(prev) : '1';
+            $('btnAddUnicaOpt').disabled = rows.length >= 6;
+            updateOptionLengthAssistant();
+          }
+
+          function addUnicaRow(val) {
+            const row = document.createElement('div');
+            row.className = 'form-group q-unica-row';
+            row.innerHTML =
+              '<div class="opt-meta-row">' +
+                '<label class="form-label q-unica-lbl" style="margin:0;">Opción</label>' +
+                '<div class="flex-gap">' +
+                  '<span class="word-pill q-unica-wc">0 palabras</span>' +
+                  '<button type="button" class="btn btn-outline btn-sm q-unica-rm" aria-label="Quitar opción">Quitar</button>' +
+                '</div>' +
+              '</div>' +
+              '<input type="text" class="form-input q-unica-opt" placeholder="Texto de la opción" />';
+            row.querySelector('.q-unica-opt').value = val || '';
+            row.querySelector('.q-unica-opt').addEventListener('input', updateOptionLengthAssistant);
+            row.querySelector('.q-unica-rm').addEventListener('click', function () {
+              if (list.querySelectorAll('.q-unica-row').length > 2) {
+                row.remove();
+                syncCorrectaOptions();
+              }
+            });
+            list.appendChild(row);
+          }
+
+          opts.forEach(function (o) { addUnicaRow(o); });
+          syncCorrectaOptions(correcta);
+          sel.addEventListener('change', updateOptionLengthAssistant);
+          $('btnAddUnicaOpt').addEventListener('click', function () {
+            if (list.querySelectorAll('.q-unica-row').length < 6) {
+              addUnicaRow('');
+              syncCorrectaOptions();
+            }
+          });
+          return;
+        }
+
+        if (tipo === 'MULTIPLE') {
+          const opts = Array.isArray(d.opciones) && d.opciones.length >= 2 ? d.opciones.slice() : ['', '', '', ''];
+          const correctas = Array.isArray(d.correctas) ? d.correctas : [1];
+          const parcial = Boolean(d.parcial);
+
+          box.innerHTML =
+            '<div class="flex-between mb-12">' +
+              '<strong>Opciones de selección múltiple (marca una o más correctas)</strong>' +
+              '<button type="button" id="btnAddMultOpt" class="btn btn-outline btn-sm">+ Agregar opción</button>' +
+            '</div>' +
+            '<div id="qMultOptsList"></div>' +
+            '<label class="flex-gap mt-12" style="cursor:pointer;">' +
+              '<input type="checkbox" id="qMultParcial" style="width:18px; height:18px;" />' +
+              '<span>Permitir puntaje parcial</span>' +
+            '</label>';
+
+          $('qMultParcial').checked = parcial;
+          const list = $('qMultOptsList');
+
+          function syncMultRows() {
+            const rows = list.querySelectorAll('.q-mult-row');
+            rows.forEach(function (row, idx) {
+              row.querySelector('.q-mult-num').textContent = 'Opción ' + (idx + 1);
+              const rm = row.querySelector('.q-mult-rm');
+              if (rm) rm.disabled = rows.length <= 2;
+            });
+          }
+
+          function addMultRow(val, isCorrect) {
+            const row = document.createElement('div');
+            row.className = 'dynamic-row q-mult-row';
+            row.innerHTML =
+              '<label class="flex-gap" style="min-width:110px; cursor:pointer;">' +
+                '<input type="checkbox" class="q-mult-chk" style="width:18px; height:18px;" />' +
+                '<span class="q-mult-num">Opción</span>' +
+              '</label>' +
+              '<input type="text" class="form-input q-mult-opt" placeholder="Texto de la opción" />' +
+              '<button type="button" class="btn btn-outline btn-sm q-mult-rm">Quitar</button>';
+            row.querySelector('.q-mult-opt').value = val || '';
+            row.querySelector('.q-mult-chk').checked = !!isCorrect;
+            row.querySelector('.q-mult-rm').addEventListener('click', function () {
+              if (list.querySelectorAll('.q-mult-row').length > 2) {
+                row.remove();
+                syncMultRows();
+              }
+            });
+            list.appendChild(row);
+          }
+
+          opts.forEach(function (o, idx) {
+            addMultRow(o, correctas.indexOf(idx + 1) !== -1);
+          });
+          syncMultRows();
+          $('btnAddMultOpt').addEventListener('click', function () {
+            addMultRow('', false);
+            syncMultRows();
+          });
+          return;
+        }
+
+        if (tipo === 'VF') {
+          const isTrue = d.correcta !== false;
+          box.innerHTML =
+            '<div class="form-group" style="max-width:260px; margin-bottom:0;">' +
+              '<label class="form-label" for="qVfCorrecta">Respuesta correcta (Verdadero / Falso)</label>' +
+              '<select id="qVfCorrecta" class="form-select">' +
+                '<option value="true">Verdadero</option>' +
+                '<option value="false">Falso</option>' +
+              '</select>' +
+            '</div>';
+          $('qVfCorrecta').value = isTrue ? 'true' : 'false';
+          return;
+        }
+
+        if (tipo === 'EMPAREJAR') {
+          const pares = Array.isArray(d.pares) && d.pares.length >= 1 ? d.pares : [['', ''], ['', '']];
+          const distractores = Array.isArray(d.distractores) ? d.distractores : [];
+
+          box.innerHTML =
+            '<div class="flex-between mb-12">' +
+              '<strong>Pares correctos (izquierda → derecha)</strong>' +
+              '<button type="button" id="btnAddMatchPair" class="btn btn-outline btn-sm">+ Agregar par</button>' +
+            '</div>' +
+            '<div id="qMatchPairsList"></div>' +
+            '<div class="flex-between mt-18 mb-12">' +
+              '<strong>Distractores en la columna derecha (opcional)</strong>' +
+              '<button type="button" id="btnAddMatchDistractor" class="btn btn-outline btn-sm">+ Agregar distractor</button>' +
+            '</div>' +
+            '<div id="qMatchDistractorsList"></div>' +
+            '<p class="form-hint">Los textos derechos y los distractores deben ser únicos entre sí.</p>';
+
+          const pList = $('qMatchPairsList');
+          const dList = $('qMatchDistractorsList');
+
+          function syncPairs() {
+            const rows = pList.querySelectorAll('.q-match-pair-row');
+            rows.forEach(function (row) {
+              const rm = row.querySelector('.q-match-rm');
+              if (rm) rm.disabled = rows.length <= 1;
+            });
+          }
+
+          function addPairRow(izq, der) {
+            const row = document.createElement('div');
+            row.className = 'dynamic-row q-match-pair-row';
+            row.innerHTML =
+              '<input type="text" class="form-input q-match-left" placeholder="Elemento izquierdo" aria-label="Elemento izquierdo" />' +
+              '<input type="text" class="form-input q-match-right" placeholder="Pareja derecha" aria-label="Pareja derecha" />' +
+              '<button type="button" class="btn btn-outline btn-sm q-match-rm">Quitar</button>';
+            row.querySelector('.q-match-left').value = izq || '';
+            row.querySelector('.q-match-right').value = der || '';
+            row.querySelector('.q-match-rm').addEventListener('click', function () {
+              if (pList.querySelectorAll('.q-match-pair-row').length > 1) {
+                row.remove();
+                syncPairs();
+              }
+            });
+            pList.appendChild(row);
+          }
+
+          function addDistractorRow(val) {
+            const row = document.createElement('div');
+            row.className = 'dynamic-row q-match-dist-row';
+            row.innerHTML =
+              '<input type="text" class="form-input q-match-distractor" placeholder="Texto del distractor" aria-label="Distractor" />' +
+              '<button type="button" class="btn btn-outline btn-sm q-dist-rm">Quitar</button>';
+            row.querySelector('.q-match-distractor').value = val || '';
+            row.querySelector('.q-dist-rm').addEventListener('click', function () { row.remove(); });
+            dList.appendChild(row);
+          }
+
+          pares.forEach(function (p) { addPairRow(Array.isArray(p) ? p[0] : '', Array.isArray(p) ? p[1] : ''); });
+          distractores.forEach(function (dist) { addDistractorRow(dist); });
+          syncPairs();
+
+          $('btnAddMatchPair').addEventListener('click', function () { addPairRow('', ''); syncPairs(); });
+          $('btnAddMatchDistractor').addEventListener('click', function () { addDistractorRow(''); });
+          return;
+        }
+
+        if (tipo === 'ORDENAR') {
+          const elems = Array.isArray(d.elementos) && d.elementos.length >= 2 ? d.elementos : ['', '', ''];
+          box.innerHTML =
+            '<div class="flex-between mb-12">' +
+              '<strong>Elementos en el orden correcto (mínimo 2, únicos)</strong>' +
+              '<button type="button" id="btnAddOrderElem" class="btn btn-outline btn-sm">+ Agregar elemento</button>' +
+            '</div>' +
+            '<div id="qOrderElemsList"></div>';
+
+          const list = $('qOrderElemsList');
+
+          function syncOrderRows() {
+            const rows = list.querySelectorAll('.q-order-row');
+            rows.forEach(function (row, idx) {
+              row.querySelector('.q-order-pos').textContent = (idx + 1) + '.';
+              const rm = row.querySelector('.q-order-rm');
+              if (rm) rm.disabled = rows.length <= 2;
+            });
+          }
+
+          function addOrderRow(val) {
+            const row = document.createElement('div');
+            row.className = 'dynamic-row q-order-row';
+            row.innerHTML =
+              '<strong class="q-order-pos" style="min-width:24px;">1.</strong>' +
+              '<input type="text" class="form-input q-order-elem" placeholder="Elemento de la secuencia" aria-label="Elemento a ordenar" />' +
+              '<button type="button" class="btn btn-outline btn-sm q-order-rm">Quitar</button>';
+            row.querySelector('.q-order-elem').value = val || '';
+            row.querySelector('.q-order-rm').addEventListener('click', function () {
+              if (list.querySelectorAll('.q-order-row').length > 2) {
+                row.remove();
+                syncOrderRows();
+              }
+            });
+            list.appendChild(row);
+          }
+
+          elems.forEach(function (el) { addOrderRow(el); });
+          syncOrderRows();
+          $('btnAddOrderElem').addEventListener('click', function () { addOrderRow(''); syncOrderRows(); });
+          return;
+        }
+
+        if (tipo === 'CORTA') {
+          const aceptadas = Array.isArray(d.aceptadas) && d.aceptadas.length >= 1 ? d.aceptadas : [''];
+          const normalizar = Boolean(d.normalizar);
+
+          box.innerHTML =
+            '<div class="flex-between mb-12">' +
+              '<strong>Respuestas aceptadas (mínimo 1, máx. 800 caracteres c/u)</strong>' +
+              '<button type="button" id="btnAddCortaAns" class="btn btn-outline btn-sm">+ Agregar aceptada</button>' +
+            '</div>' +
+            '<div id="qCortaAnsList"></div>' +
+            '<label class="flex-gap mt-12" style="cursor:pointer;">' +
+              '<input type="checkbox" id="qCortaNormalizar" style="width:18px; height:18px;" />' +
+              '<span>Normalizar al calificar (ignorar mayúsculas, tildes y espacios extra)</span>' +
+            '</label>';
+
+          $('qCortaNormalizar').checked = normalizar;
+          const list = $('qCortaAnsList');
+
+          function syncCortaRows() {
+            const rows = list.querySelectorAll('.q-corta-row');
+            rows.forEach(function (row) {
+              const rm = row.querySelector('.q-corta-rm');
+              if (rm) rm.disabled = rows.length <= 1;
+            });
+          }
+
+          function addCortaRow(val) {
+            const row = document.createElement('div');
+            row.className = 'dynamic-row q-corta-row';
+            row.innerHTML =
+              '<input type="text" class="form-input q-corta-ans" maxlength="800" placeholder="Respuesta aceptada" aria-label="Respuesta aceptada" />' +
+              '<button type="button" class="btn btn-outline btn-sm q-corta-rm">Quitar</button>';
+            row.querySelector('.q-corta-ans').value = val || '';
+            row.querySelector('.q-corta-rm').addEventListener('click', function () {
+              if (list.querySelectorAll('.q-corta-row').length > 1) {
+                row.remove();
+                syncCortaRows();
+              }
+            });
+            list.appendChild(row);
+          }
+
+          aceptadas.forEach(function (a) { addCortaRow(a); });
+          syncCortaRows();
+          $('btnAddCortaAns').addEventListener('click', function () { addCortaRow(''); syncCortaRows(); });
+          return;
+        }
+
+        if (tipo === 'ABIERTA') {
+          const rubrica = typeof d.rubrica === 'string' ? d.rubrica : '';
+          const maxCar = Number.isInteger(d.maxCaracteres) && d.maxCaracteres >= 1 && d.maxCaracteres <= 800 ? d.maxCaracteres : 800;
+
+          box.innerHTML =
+            '<div class="form-group">' +
+              '<label class="form-label" for="qAbiertaRubrica">Rúbrica de calificación (obligatoria)</label>' +
+              '<textarea id="qAbiertaRubrica" class="form-textarea" rows="3" placeholder="Criterios de evaluación para el docente..."></textarea>' +
+            '</div>' +
+            '<div class="form-group" style="max-width:240px; margin-bottom:0;">' +
+              '<label class="form-label" for="qAbiertaMaxCar">Máximo de caracteres (1–800)</label>' +
+              '<input type="number" id="qAbiertaMaxCar" class="form-input" min="1" max="800" step="1" />' +
+            '</div>';
+
+          $('qAbiertaRubrica').value = rubrica;
+          $('qAbiertaMaxCar').value = String(maxCar);
+        }
+      }
+
+      function collectEditorTypePayload() {
+        const tipo = $('qTipo').value;
+        const box = $('qTypeFieldsContainer');
+
+        if (tipo === 'UNICA') {
+          const opciones = Array.from(box.querySelectorAll('.q-unica-opt')).map(function (el) { return el.value.trim(); });
+          if (opciones.length < 2 || opciones.length > 6) return { ok: false, error: 'Selección única requiere entre 2 y 6 opciones.' };
+          if (opciones.some(function (o) { return !o; })) return { ok: false, error: 'Todas las opciones de selección única deben tener texto.' };
+          const correcta = parseInt($('qUnicaCorrecta').value, 10);
+          if (!(correcta >= 1 && correcta <= opciones.length)) return { ok: false, error: 'Selecciona una respuesta correcta válida.' };
+          return { ok: true, tipo: 'UNICA', datos: { opciones: opciones, correcta: correcta } };
+        }
+
+        if (tipo === 'MULTIPLE') {
+          const rows = Array.from(box.querySelectorAll('.q-mult-row'));
+          const opciones = rows.map(function (r) { return r.querySelector('.q-mult-opt').value.trim(); });
+          if (opciones.length < 2) return { ok: false, error: 'Selección múltiple requiere al menos 2 opciones.' };
+          if (opciones.some(function (o) { return !o; })) return { ok: false, error: 'Todas las opciones de selección múltiple deben tener texto.' };
+          const correctas = [];
+          rows.forEach(function (r, idx) {
+            if (r.querySelector('.q-mult-chk').checked) correctas.push(idx + 1);
+          });
+          if (correctas.length < 1) return { ok: false, error: 'Marca al menos una opción correcta.' };
+          return { ok: true, tipo: 'MULTIPLE', datos: { opciones: opciones, correctas: correctas, parcial: $('qMultParcial').checked } };
+        }
+
+        if (tipo === 'VF') {
+          return { ok: true, tipo: 'VF', datos: { correcta: $('qVfCorrecta').value === 'true' } };
+        }
+
+        if (tipo === 'EMPAREJAR') {
+          const rows = Array.from(box.querySelectorAll('.q-match-pair-row'));
+          const pares = rows.map(function (r) {
+            return [r.querySelector('.q-match-left').value.trim(), r.querySelector('.q-match-right').value.trim()];
+          });
+          if (pares.length < 1) return { ok: false, error: 'Emparejar requiere al menos 1 par.' };
+          if (pares.some(function (p) { return !p[0] || !p[1]; })) return { ok: false, error: 'Completa el texto izquierdo y derecho de todos los pares.' };
+          const distractores = Array.from(box.querySelectorAll('.q-match-distractor'))
+            .map(function (el) { return el.value.trim(); })
+            .filter(function (v) { return v.length > 0; });
+          const derechosYDist = pares.map(function (p) { return p[1]; }).concat(distractores);
+          const seen = {};
+          for (let i = 0; i < derechosYDist.length; i++) {
+            if (seen[derechosYDist[i]]) {
+              return { ok: false, error: 'Los textos de la columna derecha y los distractores no pueden repetirse ("' + derechosYDist[i] + '").' };
+            }
+            seen[derechosYDist[i]] = true;
+          }
+          return { ok: true, tipo: 'EMPAREJAR', datos: { pares: pares, distractores: distractores } };
+        }
+
+        if (tipo === 'ORDENAR') {
+          const elementos = Array.from(box.querySelectorAll('.q-order-elem')).map(function (el) { return el.value.trim(); });
+          if (elementos.length < 2) return { ok: false, error: 'Ordenar requiere al menos 2 elementos.' };
+          if (elementos.some(function (e) { return !e; })) return { ok: false, error: 'Todos los elementos a ordenar deben tener texto.' };
+          const seen = {};
+          for (let i = 0; i < elementos.length; i++) {
+            if (seen[elementos[i]]) return { ok: false, error: 'Los elementos a ordenar deben ser únicos ("' + elementos[i] + '").' };
+            seen[elementos[i]] = true;
+          }
+          return { ok: true, tipo: 'ORDENAR', datos: { elementos: elementos } };
+        }
+
+        if (tipo === 'CORTA') {
+          const aceptadas = Array.from(box.querySelectorAll('.q-corta-ans')).map(function (el) { return el.value.trim(); });
+          if (aceptadas.length < 1 || aceptadas.some(function (a) { return !a; })) {
+            return { ok: false, error: 'Respuesta corta requiere al menos una respuesta aceptada no vacía.' };
+          }
+          if (aceptadas.some(function (a) { return a.length > 800; })) {
+            return { ok: false, error: 'Cada respuesta aceptada puede tener como máximo 800 caracteres.' };
+          }
+          return { ok: true, tipo: 'CORTA', datos: { aceptadas: aceptadas, normalizar: $('qCortaNormalizar').checked } };
+        }
+
+        if (tipo === 'ABIERTA') {
+          const rubrica = $('qAbiertaRubrica').value.trim();
+          const maxCar = parseInt($('qAbiertaMaxCar').value, 10);
+          if (!rubrica) return { ok: false, error: 'La pregunta abierta requiere una rúbrica.' };
+          if (!Number.isInteger(maxCar) || maxCar < 1 || maxCar > 800) {
+            return { ok: false, error: 'El máximo de caracteres debe ser un entero entre 1 y 800.' };
+          }
+          return { ok: true, tipo: 'ABIERTA', datos: { rubrica: rubrica, maxCaracteres: maxCar } };
+        }
+
+        return { ok: false, error: 'Tipo de pregunta no soportado.' };
+      }
+
+      function buildStudentPreviewHtml(tipo, datos) {
+        const d = datos || {};
+        if (tipo === 'UNICA') {
+          const opts = Array.isArray(d.opciones) ? d.opciones : [];
+          return '<div class="options-list">' + opts.map(function (o, i) {
+            return '<div class="option-card"><div class="option-radio"></div><div>' + escapeHtml(o || ('Opción ' + (i + 1))) + '</div></div>';
+          }).join('') + '</div>';
+        }
+        if (tipo === 'VF') {
+          return '<div class="options-list">' +
+            '<div class="option-card"><div class="option-radio"></div><div>Verdadero</div></div>' +
+            '<div class="option-card"><div class="option-radio"></div><div>Falso</div></div>' +
+          '</div>';
+        }
+        if (tipo === 'MULTIPLE') {
+          const opts = Array.isArray(d.opciones) ? d.opciones : [];
+          return '<div class="options-list">' + opts.map(function (o, i) {
+            return '<div class="option-card"><div class="option-checkbox"></div><div>' + escapeHtml(o || ('Opción ' + (i + 1))) + '</div></div>';
+          }).join('') + '</div>';
+        }
+        if (tipo === 'EMPAREJAR') {
+          const pares = Array.isArray(d.pares) ? d.pares : [];
+          const derechos = pares.map(function (p) { return p[1]; }).concat(Array.isArray(d.distractores) ? d.distractores : []);
+          const optsHtml = '<option value="">— Selecciona una opción —</option>' +
+            derechos.map(function (txt) { return '<option>' + escapeHtml(txt) + '</option>'; }).join('');
+          return '<div class="match-list">' + pares.map(function (p) {
+            return '<div class="match-row"><span class="match-left">' + escapeHtml(p[0] || 'Elemento') + '</span><select class="form-select">' + optsHtml + '</select></div>';
+          }).join('') + '</div>';
+        }
+        if (tipo === 'ORDENAR') {
+          const elems = Array.isArray(d.elementos) ? d.elementos : [];
+          return '<ul class="order-list">' + elems.map(function (el, idx) {
+            return '<li class="order-item"><span class="order-pos">' + (idx + 1) + '</span><span class="order-handle">⋮⋮</span><span class="order-text">' + escapeHtml(el || ('Elemento ' + (idx + 1))) + '</span>' +
+              '<div class="order-actions"><button type="button" class="btn btn-outline btn-sm" disabled>↑ Subir</button><button type="button" class="btn btn-outline btn-sm" disabled>↓ Bajar</button></div></li>';
+          }).join('') + '</ul>';
+        }
+        if (tipo === 'CORTA') {
+          return '<div class="exam-text-wrap"><input type="text" class="form-input" disabled placeholder="Campo de respuesta corta (pegar bloqueado)" /><div class="char-counter">0 / 800 caracteres</div></div>';
+        }
+        if (tipo === 'ABIERTA') {
+          const maxCar = d.maxCaracteres || 800;
+          return '<div class="exam-text-wrap"><textarea class="form-textarea" rows="4" disabled placeholder="Campo de respuesta abierta (pegar bloqueado)"></textarea><div class="char-counter">0 / ' + escapeHtml(maxCar) + ' caracteres</div></div>';
+        }
+        return '';
+      }
+
+      // Vista previa completa por tipo (canvas + componente estudiante)
       $('btnPreviewCanvas').addEventListener('click', function () {
         const enun = $('qEnunciado').value.trim() || 'Escribe primero un enunciado para previsualizarlo.';
         const uni = $('qUnidad').value;
+        const tipo = $('qTipo').value;
+        const collected = collectEditorTypePayload();
+        const previewDatos = collected.ok ? collected.datos : {};
         openModal(
-          'Vista previa exacta del estudiante en <canvas>',
+          'Vista previa del estudiante (' + (QUESTION_TYPE_LABELS[tipo] || tipo) + ')',
           '<div id="previewCanvasWrap" class="canvas-wrapper"><canvas id="previewCanvasEl" class="question-canvas"></canvas></div>' +
-          '<p class="text-muted">Así verá el estudiante el enunciado protegido con micro-trama anti-Moiré y marca de agua forense.</p>',
+          '<div class="preview-student-box">' +
+            '<div class="text-muted mb-12" style="font-size:12.5px;"><strong>' + escapeHtml(QUESTION_TYPE_HINTS[tipo] || '') + '</strong></div>' +
+            buildStudentPreviewHtml(tipo, previewDatos) +
+          '</div>' +
+          (!collected.ok ? '<div class="alert alert-warn mt-12">' + escapeHtml(collected.error) + '</div>' : ''),
           [{ label: 'Cerrar vista previa', cls: 'btn-primary', onClick: closeModal }]
         );
         setTimeout(function () {
@@ -3635,13 +5348,35 @@
             $('previewCanvasEl'),
             $('previewCanvasWrap'),
             enun,
-            'VISTA PREVIA  •  ' + uni.toUpperCase(),
+            'VISTA PREVIA  •  ' + uni.toUpperCase() + '  •  ' + tipo,
             { nombre: 'ESTUDIANTE EJEMPLO', cedula: '1000000000', grupo: 'Grupo 5' }
           );
         }, 60);
       });
 
       $('btnSaveQuestion').addEventListener('click', async function () {
+        const valAlert = $('qEditorValidationAlert');
+        valAlert.classList.add('hidden');
+
+        const enunciado = $('qEnunciado').value.trim();
+        if (!enunciado) {
+          valAlert.textContent = 'El enunciado de la pregunta es obligatorio.';
+          valAlert.classList.remove('hidden');
+          return;
+        }
+        const puntos = Number($('qPuntos').value);
+        if (!Number.isFinite(puntos) || puntos <= 0) {
+          valAlert.textContent = 'Los puntos deben ser un número positivo mayor que 0.';
+          valAlert.classList.remove('hidden');
+          return;
+        }
+        const collected = collectEditorTypePayload();
+        if (!collected.ok) {
+          valAlert.textContent = collected.error;
+          valAlert.classList.remove('hidden');
+          return;
+        }
+
         const payload = {
           teacherCode: state.teacherCode,
           question: {
@@ -3650,12 +5385,10 @@
             dificultad: $('qDificultad').value,
             subtema: $('qSubtema').value.trim(),
             activa: $('qActiva').value,
-            enunciado: $('qEnunciado').value.trim(),
-            opcion1: $('qOpt1').value.trim(),
-            opcion2: $('qOpt2').value.trim(),
-            opcion3: $('qOpt3').value.trim(),
-            opcion4: $('qOpt4').value.trim(),
-            respuestaCorrecta: parseInt($('qCorrecta').value, 10),
+            enunciado: enunciado,
+            tipo: collected.tipo,
+            datos: collected.datos,
+            puntos: puntos,
             autor: $('qAutor').value.trim() || 'Rafael Uribe Álvarez',
             explicacion: $('qExplicacion').value.trim()
           }
@@ -3663,11 +5396,13 @@
         try {
           const res = await apiPost('teacher_save_question', payload);
           if (res.ok) {
-            state.teacherData.bank = res.bank;
+            state.teacherData.bank = res.bank || state.teacherData.bank;
             renderTeacherBankTab();
             $('questionEditorCard').classList.add('hidden');
-            showToast('Pregunta guardada correctamente (' + res.id + ').');
+            showToast('Pregunta guardada correctamente (' + (res.id || 'OK') + ').');
           } else {
+            valAlert.textContent = res.error || 'Verifica los campos obligatorios.';
+            valAlert.classList.remove('hidden');
             showToast(res.error || 'Verifica los campos obligatorios.', 'err');
           }
         } catch (err) {
@@ -3698,6 +5433,8 @@
         $('questionEditorCard').classList.add('hidden');
         $('bulkImportCard').classList.remove('hidden');
         $('bulkPreviewArea').classList.add('hidden');
+        $('bulkRejectedReport').classList.add('hidden');
+        $('bulkRejectedReport').innerHTML = '';
         $('bulkImportCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
       $('btnCloseBulk').addEventListener('click', function () { $('bulkImportCard').classList.add('hidden'); });
@@ -3734,12 +5471,87 @@
         return rows;
       }
 
+      function validateBulkQuestionRow(q) {
+        const errs = [];
+        if (!q || typeof q !== 'object') return ['La fila debe ser un objeto JSON válido'];
+        if (!String(q.enunciado || '').trim()) errs.push('Falta enunciado');
+        const tipo = q.tipo ? String(q.tipo).trim().toUpperCase() : 'UNICA';
+        if (QUESTION_TYPES.indexOf(tipo) === -1) {
+          errs.push('Tipo no válido: ' + tipo);
+          return errs;
+        }
+        if (q.puntos != null && q.puntos !== '') {
+          const p = Number(q.puntos);
+          if (!Number.isFinite(p) || p <= 0) errs.push('Puntos debe ser un número positivo');
+        }
+
+        const hasDatos = q.datos !== undefined && q.datos !== null && q.datos !== '';
+        const d = hasDatos ? parseQuestionDatos(q.datos) : null;
+        if (hasDatos && !d) {
+          errs.push('datos no es un objeto JSON válido');
+          return errs;
+        }
+
+        if (tipo === 'UNICA') {
+          if (!hasDatos) {
+            const corrRaw = String(q.respuestaCorrecta == null ? '' : q.respuestaCorrecta).trim();
+            if (!String(q.opcion1 || '').trim() || !String(q.opcion2 || '').trim() || !String(q.opcion3 || '').trim() || !String(q.opcion4 || '').trim()) {
+              errs.push('Faltan opciones (opcion1..4)');
+            }
+            if (!/^[1-4]$/.test(corrRaw)) errs.push('respuestaCorrecta debe ser 1..4');
+          } else {
+            if (!Array.isArray(d.opciones) || d.opciones.length < 2 || d.opciones.length > 6 || d.opciones.some(function (o) { return !String(o || '').trim(); })) {
+              errs.push('datos.opciones debe tener 2 a 6 textos');
+            }
+            if (!Number.isInteger(d.correcta) || d.correcta < 1 || (Array.isArray(d.opciones) && d.correcta > d.opciones.length)) {
+              errs.push('datos.correcta fuera de rango');
+            }
+          }
+        } else if (tipo === 'MULTIPLE') {
+          if (!d) errs.push('Falta datos');
+          else {
+            if (!Array.isArray(d.opciones) || d.opciones.length < 2 || d.opciones.some(function (o) { return !String(o || '').trim(); })) {
+              errs.push('datos.opciones requiere al menos 2 textos');
+            }
+            if (!Array.isArray(d.correctas) || d.correctas.length < 1) {
+              errs.push('datos.correctas requiere al menos 1 índice');
+            }
+          }
+        } else if (tipo === 'VF') {
+          if (!d || typeof d.correcta !== 'boolean') errs.push('datos.correcta debe ser booleano');
+        } else if (tipo === 'EMPAREJAR') {
+          if (!d || !Array.isArray(d.pares) || d.pares.length < 1) {
+            errs.push('datos.pares requiere al menos 1 par');
+          } else if (d.pares.some(function (p) { return !Array.isArray(p) || p.length !== 2 || !String(p[0] || '').trim() || !String(p[1] || '').trim(); })) {
+            errs.push('Cada par debe tener 2 textos no vacíos');
+          }
+        } else if (tipo === 'ORDENAR') {
+          if (!d || !Array.isArray(d.elementos) || d.elementos.length < 2 || d.elementos.some(function (e) { return !String(e || '').trim(); })) {
+            errs.push('datos.elementos requiere al menos 2 textos');
+          }
+        } else if (tipo === 'CORTA') {
+          if (!d || !Array.isArray(d.aceptadas) || d.aceptadas.length < 1 || d.aceptadas.some(function (a) { return !String(a || '').trim(); })) {
+            errs.push('datos.aceptadas requiere al menos 1 respuesta');
+          }
+        } else if (tipo === 'ABIERTA') {
+          if (!d || !String(d.rubrica || '').trim()) errs.push('datos.rubrica es obligatoria');
+          if (d && d.maxCaracteres != null && (!Number.isInteger(d.maxCaracteres) || d.maxCaracteres < 1 || d.maxCaracteres > 800)) {
+            errs.push('datos.maxCaracteres debe estar entre 1 y 800');
+          }
+        }
+        return errs;
+      }
+
       function parseBulkInput() {
-        const raw = $('bulkTextInput').value.trim();
+        const raw = $('bulkTextInput').value.replace(/^\uFEFF/, '').trim();
+        $('bulkRejectedReport').classList.add('hidden');
+        $('bulkRejectedReport').innerHTML = '';
         if (!raw) { showToast('Pega o sube un archivo CSV o JSON primero.', 'warn'); return; }
 
         let items = [];
+        let isJson = false;
         if (raw.startsWith('[') || raw.startsWith('{')) {
+          isJson = true;
           try {
             const parsed = JSON.parse(raw);
             items = Array.isArray(parsed) ? parsed : [parsed];
@@ -3750,7 +5562,7 @@
         } else {
           const rows = parseCsvLines(raw);
           if (rows.length < 2) { showToast('El CSV debe tener encabezados y al menos una fila.', 'warn'); return; }
-          const hdr = rows[0].map(function (h) { return h.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
+          const hdr = rows[0].map(function (h) { return h.replace(/^\uFEFF/, '').toLowerCase().replace(/[^a-z0-9_]/g, ''); });
           const idx = function (names) {
             for (let i = 0; i < names.length; i++) {
               const p = hdr.indexOf(names[i]);
@@ -3770,24 +5582,35 @@
           const cExp = idx(['explicacion_pedagogica', 'explicacion']);
           const cSub = idx(['etiqueta_subtema', 'subtema']);
           const cAut = idx(['autor']);
+          const cTip = idx(['tipo']);
+          const cDat = idx(['datos_json', 'datos']);
+          const cPts = idx(['puntos']);
 
           for (let r = 1; r < rows.length; r++) {
             const cols = rows[r];
             if (cols.join('').trim() === '') continue;
-            items.push({
-              unidad: cUni >= 0 ? cols[cUni] : 'Unidad 3: Gamificación',
-              activa: cAct >= 0 ? cols[cAct] : 'SI',
-              dificultad: cDif >= 0 ? cols[cDif] : 'Media',
-              enunciado: cEnu >= 0 ? cols[cEnu] : '',
-              opcion1: cO1 >= 0 ? cols[cO1] : '',
-              opcion2: cO2 >= 0 ? cols[cO2] : '',
-              opcion3: cO3 >= 0 ? cols[cO3] : '',
-              opcion4: cO4 >= 0 ? cols[cO4] : '',
-              respuestaCorrecta: cCor >= 0 ? cols[cCor] : '',
-              explicacion: cExp >= 0 ? cols[cExp] : '',
-              subtema: cSub >= 0 ? cols[cSub] : '',
-              autor: cAut >= 0 ? cols[cAut] : 'Rafael Uribe Álvarez'
-            });
+            const colVal = function (ci, fallback) {
+              if (ci < 0) return fallback;
+              return cols[ci] != null ? String(cols[ci]) : '';
+            };
+            const rowObj = {
+              unidad: colVal(cUni, 'Unidad 3: Gamificación'),
+              activa: colVal(cAct, 'SI'),
+              dificultad: colVal(cDif, 'Media'),
+              enunciado: colVal(cEnu, ''),
+              opcion1: colVal(cO1, ''),
+              opcion2: colVal(cO2, ''),
+              opcion3: colVal(cO3, ''),
+              opcion4: colVal(cO4, ''),
+              respuestaCorrecta: colVal(cCor, ''),
+              explicacion: colVal(cExp, ''),
+              subtema: colVal(cSub, ''),
+              autor: colVal(cAut, 'Rafael Uribe Álvarez')
+            };
+            if (cTip >= 0 && cols[cTip]) rowObj.tipo = String(cols[cTip]);
+            if (cDat >= 0 && cols[cDat]) rowObj.datos = String(cols[cDat]);
+            if (cPts >= 0 && cols[cPts]) rowObj.puntos = String(cols[cPts]);
+            items.push(rowObj);
           }
         }
 
@@ -3796,44 +5619,78 @@
         tbody.innerHTML = '';
 
         items.forEach(function (q, i) {
-          const errs = [];
-          const corr = parseInt(q.respuestaCorrecta, 10);
-          if (!String(q.enunciado || '').trim()) errs.push('Falta enunciado');
-          if (!String(q.opcion1 || '').trim() || !String(q.opcion2 || '').trim() || !String(q.opcion3 || '').trim() || !String(q.opcion4 || '').trim()) errs.push('Faltan opciones');
-          if (!(corr >= 1 && corr <= 4)) errs.push('Correcta debe ser 1..4');
-
+          const errs = validateBulkQuestionRow(q);
           const isOk = errs.length === 0;
           if (isOk) validList.push(q);
+          const tipo = (q && q.tipo) ? String(q.tipo).toUpperCase() : 'UNICA';
+          const pts = (q && q.puntos != null && q.puntos !== '') ? q.puntos : 1;
 
           const tr = document.createElement('tr');
           tr.innerHTML =
             '<td>' + (i + 1) + '</td>' +
             '<td><span class="badge ' + (isOk ? 'badge-ok' : 'badge-danger') + '">' + (isOk ? 'Válida' : 'Error') + '</span></td>' +
-            '<td>' + escapeHtml(q.unidad || 'U3') + '</td>' +
-            '<td>' + escapeHtml(String(q.enunciado || '').slice(0, 90)) + '</td>' +
-            '<td>' + escapeHtml(q.respuestaCorrecta || '—') + '</td>' +
-            '<td style="color:var(--danger);">' + escapeHtml(errs.join(', ')) + '</td>';
+            '<td><span class="badge badge-primary">' + escapeHtml(tipo) + '</span></td>' +
+            '<td>' + escapeHtml((q && q.unidad) || 'U3') + '</td>' +
+            '<td>' + escapeHtml(String((q && q.enunciado) || '').slice(0, 90)) + '</td>' +
+            '<td>' + escapeHtml(pts) + '</td>' +
+            '<td style="color:var(--danger);">' + escapeHtml(errs.join('; ')) + '</td>';
           tbody.appendChild(tr);
         });
 
-        state.teacherData.bulkParsed = validList;
-        $('bulkValidationSummary').textContent = 'Analizadas ' + items.length + ' filas: ' + validList.length + ' válidas listas para importar, ' + (items.length - validList.length) + ' con errores (se omitirán).';
-        $('btnConfirmBulkImport').disabled = validList.length === 0;
+        state.teacherData.bulkIsJson = isJson;
+        // En JSON enviamos todas las filas al servidor para que valide y devuelva el informe oficial de rechazadas.
+        state.teacherData.bulkParsed = isJson ? items : validList;
+        const invalidCount = items.length - validList.length;
+        $('bulkValidationSummary').textContent = isJson
+          ? ('Analizadas ' + items.length + ' filas JSON: ' + validList.length + ' válidas y ' + invalidCount + ' con errores. El servidor validará cada fila y reportará las rechazadas.')
+          : ('Analizadas ' + items.length + ' filas CSV: ' + validList.length + ' válidas listas para importar, ' + invalidCount + ' con errores (se omitirán).');
+        $('btnConfirmBulkImport').disabled = state.teacherData.bulkParsed.length === 0;
         $('bulkPreviewArea').classList.remove('hidden');
       }
 
+      function renderBulkRejectedReport(importedCount, rechazadas) {
+        const box = $('bulkRejectedReport');
+        const list = Array.isArray(rechazadas) ? rechazadas : [];
+        if (list.length === 0) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+        let html =
+          '<div class="alert alert-warn" style="margin-bottom:10px;">' +
+            '<div><strong>Informe de importación masiva:</strong> ' +
+            'Importadas: <strong>' + (importedCount != null ? importedCount : 0) + '</strong> &bull; ' +
+            'Rechazadas: <strong>' + list.length + '</strong>.</div>' +
+          '</div>' +
+          '<div class="table-wrap">' +
+            '<table><thead><tr><th>Fila</th><th>Motivo del rechazo</th></tr></thead><tbody>';
+        list.forEach(function (r) {
+          html += '<tr><td><strong>Fila ' + escapeHtml(r.fila) + '</strong></td><td style="color:var(--danger);">' + escapeHtml(r.motivo) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+        box.innerHTML = html;
+        box.classList.remove('hidden');
+      }
+
       $('btnConfirmBulkImport').addEventListener('click', async function () {
-        const valid = state.teacherData.bulkParsed;
-        if (!valid.length) return;
+        const toSend = state.teacherData.bulkParsed;
+        if (!toSend.length) return;
         $('btnConfirmBulkImport').disabled = true;
         try {
-          const res = await apiPost('teacher_bulk_import_questions', { teacherCode: state.teacherCode, questions: valid });
-          if (res.ok) {
+          const res = await apiPost('teacher_bulk_import_questions', { teacherCode: state.teacherCode, questions: toSend });
+          if (res.bank) {
             state.teacherData.bank = res.bank;
             renderTeacherBankTab();
+          }
+          const rechazadas = Array.isArray(res.rechazadas) ? res.rechazadas : [];
+          if (rechazadas.length > 0) {
+            renderBulkRejectedReport(res.imported || 0, rechazadas);
+            showToast('Se importaron ' + (res.imported || 0) + ' preguntas; ' + rechazadas.length + ' fila(s) rechazadas.', 'warn');
+          } else if (res.ok) {
+            $('bulkRejectedReport').classList.add('hidden');
             $('bulkImportCard').classList.add('hidden');
             $('bulkTextInput').value = '';
-            showToast('Se importaron ' + res.imported + ' preguntas a Google Sheets.');
+            showToast('Se importaron ' + (res.imported || 0) + ' preguntas a Google Sheets.');
           } else {
             showToast(res.error || 'Error en importación masiva.', 'err');
           }
@@ -3843,6 +5700,216 @@
           $('btnConfirmBulkImport').disabled = false;
         }
       });
+
+      /* --- TAB 6: CALIFICAR ABIERTAS --- */
+      function renderTeacherGradeOpenTab() {
+        const results = state.teacherData.results || [];
+        const totalPending = results.reduce(function (acc, r) {
+          return acc + (Number(r.pendientesManual) || 0);
+        }, 0);
+        const badge = $('tabGradeOpenBadge');
+        if (badge) {
+          badge.textContent = String(totalPending);
+          badge.classList.toggle('hidden', totalPending <= 0);
+        }
+
+        const filter = $('gradeOpenFilter').value;
+        const rows = results.filter(function (r) {
+          if (filter === 'PENDING') {
+            return Boolean(r.notaProvisional) || Number(r.pendientesManual) > 0;
+          }
+          return true;
+        });
+
+        const tbody = $('gradeOpenStudentsBody');
+        tbody.innerHTML = '';
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="text-muted" style="text-align:center; padding:18px;">No hay estudiantes con preguntas abiertas pendientes de calificación.</td></tr>';
+          return;
+        }
+
+        rows.forEach(function (r) {
+          const pend = Number(r.pendientesManual) || 0;
+          const prov = Boolean(r.notaProvisional);
+          const tr = document.createElement('tr');
+          tr.setAttribute('data-cedula', r.cedula);
+          tr.innerHTML =
+            '<td><code>' + escapeHtml(r.cedula) + '</code></td>' +
+            '<td><strong>' + escapeHtml(r.nombre || r.cedula) + '</strong></td>' +
+            '<td>' + escapeHtml(r.grupo || '—') + '</td>' +
+            '<td><strong>' + (r.nota !== '' && r.nota != null ? Number(r.nota).toFixed(2) : '—') + '</strong>' + (prov ? ' <span class="badge badge-warn">Provisional</span>' : ' <span class="badge badge-ok">Definitiva</span>') + '</td>' +
+            '<td><span class="badge ' + (pend > 0 ? 'badge-warn' : 'badge-ok') + '">' + pend + '</span></td>' +
+            '<td><button type="button" class="btn btn-primary btn-sm btn-open-grade-stu" data-ced="' + escapeHtml(r.cedula) + '">Calificar abiertas</button></td>';
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.btn-open-grade-stu').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            loadGradeOpenForStudent(btn.getAttribute('data-ced'));
+          });
+        });
+      }
+
+      $('gradeOpenFilter').addEventListener('change', renderTeacherGradeOpenTab);
+
+      async function loadGradeOpenForStudent(cedula) {
+        const ws = $('gradeOpenWorkspace');
+        ws.innerHTML = '<p class="text-muted">Cargando preguntas abiertas del estudiante...</p>';
+        try {
+          const res = await apiPost('teacher_get_student_detail', { teacherCode: state.teacherCode, cedula: cedula });
+          if (!res.ok || !res.detail) {
+            ws.innerHTML = '<div class="alert alert-danger">' + escapeHtml((res && res.error) || 'No se pudo cargar el detalle del estudiante.') + '</div>';
+            return;
+          }
+          state.teacherData.currentGradeDetail = res.detail;
+          renderGradeOpenWorkspace(res.detail);
+        } catch (err) {
+          ws.innerHTML = '<div class="alert alert-danger">Error: ' + escapeHtml(err.message) + '</div>';
+        }
+      }
+
+      function syncResultFromDetail(detail) {
+        if (!detail || !detail.cedula) return;
+        const idx = state.teacherData.results.findIndex(function (r) { return r.cedula === detail.cedula; });
+        if (idx !== -1) {
+          const target = state.teacherData.results[idx];
+          target.nota = detail.nota;
+          if (detail.aciertos !== undefined) target.aciertos = detail.aciertos;
+          if (detail.pctU3 !== undefined) target.pctU3 = detail.pctU3;
+          if (detail.pctU4 !== undefined) target.pctU4 = detail.pctU4;
+          target.pendientesManual = Number(detail.pendientesManual) || 0;
+          target.notaProvisional = Boolean(detail.notaProvisional);
+        }
+      }
+
+      function renderGradeOpenWorkspace(detail) {
+        const ws = $('gradeOpenWorkspace');
+        if (!detail) {
+          ws.innerHTML = '<p class="text-muted">Selecciona un estudiante de la lista para revisar y calificar sus preguntas abiertas.</p>';
+          return;
+        }
+        const openItems = (detail.items || []).filter(function (it) {
+          return String(it.tipo || '').toUpperCase() === 'ABIERTA';
+        });
+
+        const provBadge = detail.notaProvisional
+          ? '<span class="badge badge-warn">Provisional</span>'
+          : '<span class="badge badge-ok">Definitiva</span>';
+
+        let html =
+          '<div class="card" style="background:#F8FAFC; box-shadow:none; margin-bottom:14px;">' +
+            '<div class="flex-between">' +
+              '<div>' +
+                '<strong style="font-size:16px;">' + escapeHtml(detail.nombre) + '</strong> ' +
+                '<span class="text-muted">C.C. ' + escapeHtml(detail.cedula) + ' &bull; Radicado: <code>' + escapeHtml(detail.radicado) + '</code></span>' +
+              '</div>' +
+              '<div class="flex-gap">' +
+                '<span>Nota recalculada: <strong id="gradeOpenRecalcNota" style="font-size:18px; color:var(--primary);">' + (detail.nota !== '' && detail.nota != null ? Number(detail.nota).toFixed(2) : '—') + '</strong></span>' +
+                '<span id="gradeOpenProvStatus">' + provBadge + '</span>' +
+                '<span class="badge badge-neutral">Pendientes: ' + (Number(detail.pendientesManual) || 0) + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        if (openItems.length === 0) {
+          html += '<div class="alert alert-info">Este estudiante no tiene preguntas abiertas en su intento.</div>';
+          ws.innerHTML = html;
+          return;
+        }
+
+        openItems.forEach(function (it, idx) {
+          const isPending = it.puntaje === null || it.puntaje === undefined;
+          const notaActual = isPending ? '' : (Number(it.puntaje) * 5).toFixed(2);
+          const statusHtml = isPending
+            ? '<span class="badge badge-warn">Pendiente</span>'
+            : '<span class="badge badge-ok">Calificada (' + escapeHtml(notaActual) + ' / 5.00)</span>';
+          const respStr = formatStudentRawAnswer(it.respuesta, it.opcionElegida);
+          const inputId = 'gradeOpenInput_' + idx;
+
+          html +=
+            '<div class="grade-card" data-qid="' + escapeHtml(it.id) + '">' +
+              '<div class="flex-between mb-12">' +
+                '<div><strong>' + escapeHtml(it.id) + '</strong> &bull; <span class="text-muted">' + escapeHtml(it.unidad || '') + (it.puntos != null ? ' • ' + escapeHtml(it.puntos) + ' pt(s)' : '') + '</span></div>' +
+                statusHtml +
+              '</div>' +
+              '<div class="mb-12"><strong>Enunciado:</strong><div class="mt-12" style="margin-top:4px;">' + escapeHtml(it.enunciado || '') + '</div></div>' +
+              '<div class="mb-12"><strong>Respuesta del estudiante:</strong><div class="student-answer-box" style="margin-top:6px;">' + escapeHtml(respStr) + '</div></div>' +
+              '<div class="mb-12"><strong>Rúbrica:</strong><div class="rubric-box" style="margin-top:6px;">' + escapeHtml(it.rubrica || 'Sin rúbrica registrada.') + '</div></div>' +
+              '<div class="flex-gap">' +
+                '<label class="form-label" for="' + inputId + '" style="margin:0;">Nota (0 a 5):</label>' +
+                '<input type="number" id="' + inputId + '" class="form-input grade-open-input" min="0" max="5" step="0.01" style="max-width:140px;" value="' + escapeHtml(notaActual) + '" placeholder="0.00 - 5.00" />' +
+                '<button type="button" class="btn btn-primary btn-sm btn-save-open-grade" data-qid="' + escapeHtml(it.id) + '" data-input="' + inputId + '">Guardar nota</button>' +
+              '</div>' +
+              '<div class="grade-item-error alert alert-danger hidden mt-12" role="alert"></div>' +
+            '</div>';
+        });
+
+        ws.innerHTML = html;
+
+        ws.querySelectorAll('.btn-save-open-grade').forEach(function (btn) {
+          btn.addEventListener('click', async function () {
+            const qid = btn.getAttribute('data-qid');
+            const inp = $(btn.getAttribute('data-input'));
+            const card = btn.closest('.grade-card');
+            const errBox = card ? card.querySelector('.grade-item-error') : null;
+            if (errBox) errBox.classList.add('hidden');
+
+            const raw = inp ? String(inp.value).trim() : '';
+            if (!raw || !/^\d+(?:\.\d{1,2})?$/.test(raw)) {
+              if (errBox) {
+                errBox.textContent = 'Ingresa una nota válida entre 0 y 5 con hasta 2 decimales.';
+                errBox.classList.remove('hidden');
+              }
+              return;
+            }
+            const notaNum = Math.round(Number(raw) * 100) / 100;
+            if (!Number.isFinite(notaNum) || notaNum < 0 || notaNum > 5) {
+              if (errBox) {
+                errBox.textContent = 'La nota debe estar entre 0 y 5.';
+                errBox.classList.remove('hidden');
+              }
+              return;
+            }
+
+            btn.disabled = true;
+            try {
+              const res = await apiPost('teacher_grade_open', {
+                teacherCode: state.teacherCode,
+                cedula: detail.cedula,
+                radicado: detail.radicado,
+                preguntaId: qid,
+                nota: notaNum
+              });
+              if (res.ok && res.detail) {
+                state.teacherData.currentGradeDetail = res.detail;
+                if (state.teacherData.currentDetail && state.teacherData.currentDetail.cedula === res.detail.cedula) {
+                  state.teacherData.currentDetail = res.detail;
+                }
+                syncResultFromDetail(res.detail);
+                renderTeacherResultsTab();
+                renderTeacherGradeOpenTab();
+                renderGradeOpenWorkspace(res.detail);
+                showToast('Nota guardada. Nota recalculada: ' + Number(res.detail.nota).toFixed(2));
+              } else {
+                const msg = (res && res.error) || 'No se pudo guardar la nota.';
+                if (errBox) {
+                  errBox.textContent = msg;
+                  errBox.classList.remove('hidden');
+                }
+                showToast(msg, 'err');
+              }
+            } catch (err) {
+              if (errBox) {
+                errBox.textContent = 'Error de red: ' + err.message;
+                errBox.classList.remove('hidden');
+              }
+              showToast('Error al calificar: ' + err.message, 'err');
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        });
+      }
 
       /* --- TAB 5: ESTUDIANTES Y RESPALDO OFFLINE --- */
       function renderTeacherStudentsTab() {

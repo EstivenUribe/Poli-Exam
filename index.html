@@ -253,6 +253,7 @@
     .alert-warn { background: var(--warn-bg); color: var(--warn); border-color: #FDE68A; }
     .alert-danger { background: var(--danger-bg); color: var(--danger); border-color: #FECACA; }
     .alert-info { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+    .alert-neutral { background: #F8FAFC; color: var(--text); border-color: var(--border); }
 
     .badge {
       display: inline-flex;
@@ -2393,7 +2394,7 @@
             respuestas: cleanResp,
             tiempos: ex.tiempos,
             strikes: ex.strikes,
-            incidentes: ex.incidentes,
+            incidentes: sanitizeIncidentesForServer(ex.incidentes),
             dirty: ex.dirty,
             updatedAt: Date.now()
           }));
@@ -2630,7 +2631,7 @@
       }
 
       function formatTimeMMSS(totalSec) {
-        const s = Math.max(0, Math.floor(totalSec));
+        const s = Math.max(0, Math.floor(Number(totalSec) || 0));
         const m = Math.floor(s / 60);
         const r = s % 60;
         return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
@@ -2855,16 +2856,89 @@
         scheduleDirtyAutosave();
       }
 
+      const MAX_INCIDENTES = 200;
+      const MAX_INCIDENTE_JSON_CHARS = 300;
+      let pasteKeydownGuard = null;
+
+      function parsePasteAttemptCount(detalle) {
+        const m = String(detalle || '').match(/Intentos de pegar bloqueados:\s*(\d+)/i);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (Number.isFinite(n) && n >= 1) return n;
+        }
+        return 1;
+      }
+
+      function truncateIncidentToLimit(inc) {
+        const obj = {
+          hora: String(inc.hora || '').slice(0, 16),
+          tipo: String(inc.tipo || '').slice(0, 40),
+          detalle: String(inc.detalle || ''),
+          pregunta: String(inc.pregunta || '').slice(0, 40)
+        };
+        if (JSON.stringify(obj).length <= MAX_INCIDENTE_JSON_CHARS) return obj;
+        const origDetalle = obj.detalle;
+        let maxLen = Math.min(origDetalle.length, MAX_INCIDENTE_JSON_CHARS);
+        while (maxLen > 0) {
+          obj.detalle = origDetalle.slice(0, maxLen) + '…';
+          const len = JSON.stringify(obj).length;
+          if (len <= MAX_INCIDENTE_JSON_CHARS) return obj;
+          maxLen = Math.max(0, maxLen - Math.max(1, Math.ceil((len - MAX_INCIDENTE_JSON_CHARS) / 2)));
+        }
+        obj.detalle = '';
+        while (obj.pregunta.length > 0 && JSON.stringify(obj).length > MAX_INCIDENTE_JSON_CHARS) {
+          obj.pregunta = obj.pregunta.slice(0, -1);
+        }
+        return obj;
+      }
+
+      function sanitizeIncidentesForServer(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        const valid = rawList.filter(function (x) { return x && typeof x === 'object'; });
+        let selected = valid;
+        if (valid.length > MAX_INCIDENTES) {
+          // Nunca descartar alertas de seguridad (todo tipo distinto de PEGAR_BLOQUEADO)
+          const secIdx = [];
+          const otherIdx = [];
+          valid.forEach(function (inc, idx) {
+            if (inc.tipo === 'PEGAR_BLOQUEADO') otherIdx.push(idx);
+            else secIdx.push(idx);
+          });
+          const keep = {};
+          secIdx.slice(0, MAX_INCIDENTES).forEach(function (idx) { keep[idx] = true; });
+          const rem = Math.max(0, MAX_INCIDENTES - secIdx.length);
+          if (rem > 0) {
+            otherIdx.slice(-rem).forEach(function (idx) { keep[idx] = true; });
+          }
+          selected = valid.filter(function (_, idx) { return !!keep[idx]; });
+        }
+        return selected.map(truncateIncidentToLimit);
+      }
+
       function registerPasteBlockedIncident(questionId) {
         const ex = state.exam;
         if (!ex.active || ex.frozen || ex.submitting) return;
-        const now = Date.now();
-        ex.incidentes.push({
-          hora: new Date(now + state.serverOffsetMs).toTimeString().slice(0, 8),
-          tipo: 'PEGAR_BLOQUEADO',
-          detalle: 'Intento de pegar texto bloqueado en campo de respuesta.',
-          pregunta: questionId || ((ex.questions[ex.currentIndex] && ex.questions[ex.currentIndex].id) || '')
-        });
+        const qId = questionId || ((ex.questions[ex.currentIndex] && ex.questions[ex.currentIndex].id) || '');
+        const nowStr = new Date(Date.now() + state.serverOffsetMs).toTimeString().slice(0, 8);
+        let existing = null;
+        for (let i = 0; i < ex.incidentes.length; i++) {
+          const inc = ex.incidentes[i];
+          if (inc && inc.tipo === 'PEGAR_BLOQUEADO' && inc.pregunta === qId) {
+            existing = inc;
+            break;
+          }
+        }
+        if (existing) {
+          const nextN = parsePasteAttemptCount(existing.detalle) + 1;
+          existing.detalle = 'Intentos de pegar bloqueados: ' + nextN + ' (último ' + nowStr + ')';
+        } else {
+          ex.incidentes.push({
+            hora: nowStr,
+            tipo: 'PEGAR_BLOQUEADO',
+            detalle: 'Intentos de pegar bloqueados: 1 (último ' + nowStr + ')',
+            pregunta: qId
+          });
+        }
         ex.dirty = true;
         ex.dirtyVersion++;
         saveLocalExamBackup();
@@ -3320,6 +3394,10 @@
         field.addEventListener('paste', function (e) {
           e.preventDefault();
           e.stopPropagation();
+          if (pasteKeydownGuard === q.id) {
+            pasteKeydownGuard = null;
+            return;
+          }
           registerPasteBlockedIncident(q.id);
         });
 
@@ -3620,7 +3698,7 @@
             respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
             tiempos: Object.assign({}, ex.tiempos),
             strikes: ex.strikes,
-            incidentes: ex.incidentes.slice(),
+            incidentes: sanitizeIncidentesForServer(ex.incidentes),
             seq: seqToSend,
             clientTimeMs: Date.now()
           };
@@ -3739,8 +3817,16 @@
           if (!state.exam.active) return;
           const k = (e.key || '').toLowerCase();
           // En campos de texto (CORTA/ABIERTA), Ctrl+V/Cmd+V no cuenta como strike:
-          // el evento 'paste' bloquea el pegado y registra PEGAR_BLOQUEADO sin strike.
+          // bloquea el pegado y registra PEGAR_BLOQUEADO una sola vez sin strike.
           if ((e.ctrlKey || e.metaKey) && k === 'v' && e.target && e.target.closest && e.target.closest('.exam-text-field')) {
+            e.preventDefault();
+            const qCur = state.exam.questions[state.exam.currentIndex];
+            const qId = (qCur && qCur.id) || '';
+            registerPasteBlockedIncident(qId);
+            pasteKeydownGuard = qId;
+            Promise.resolve().then(function () {
+              if (pasteKeydownGuard === qId) pasteKeydownGuard = null;
+            });
             return;
           }
           if (
@@ -3806,7 +3892,7 @@
           respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
           tiempos: Object.assign({}, ex.tiempos),
           strikes: ex.strikes,
-          incidentes: ex.incidentes.slice()
+          incidentes: sanitizeIncidentesForServer(ex.incidentes)
         };
 
         // Congelar interfaz con aviso claro
@@ -3849,7 +3935,7 @@
           respuestas: buildSanitizedRespuestas(ex.respuestas, ex.questions),
           tiempos: Object.assign({}, ex.tiempos),
           strikes: ex.strikes,
-          incidentes: ex.incidentes.slice()
+          incidentes: sanitizeIncidentesForServer(ex.incidentes)
         };
 
         const payload = {
@@ -3858,7 +3944,7 @@
           respuestas: base.respuestas,
           tiempos: base.tiempos,
           strikes: base.strikes,
-          incidentes: base.incidentes,
+          incidentes: sanitizeIncidentesForServer(base.incidentes),
           motivo: motivo || 'NORMAL',
           clientTimeMs: Date.now(),
           diagnostico: state.diagnostico
@@ -4353,10 +4439,37 @@
             '<div class="kpi-card"><div class="kpi-label">Alertas Seguridad</div><div class="kpi-value" style="color:' + (d.alertasTotales > 0 ? 'var(--danger)' : 'var(--ok)') + ';">' + d.alertasTotales + '</div><div class="kpi-sub">' + escapeHtml(d.estado) + '</div></div>' +
             '</div>';
 
-          if (d.incidentes && d.incidentes.length > 0) {
-            html += '<div class="alert alert-danger"><div><strong>Bitácora de incidentes de seguridad:</strong><ul style="margin:6px 0 0 18px;">';
-            d.incidentes.forEach(function (inc) {
+          const allIncidentes = Array.isArray(d.incidentes) ? d.incidentes : [];
+          const securityIncidents = allIncidentes.filter(function (inc) { return inc && inc.tipo !== 'PEGAR_BLOQUEADO'; });
+          const pasteIncidents = allIncidentes.filter(function (inc) { return inc && inc.tipo === 'PEGAR_BLOQUEADO'; });
+
+          if (securityIncidents.length > 0) {
+            html += '<div class="alert alert-danger" data-box="incidentes-seguridad"><div><strong>Bitácora de incidentes de seguridad:</strong><ul style="margin:6px 0 0 18px;">';
+            securityIncidents.forEach(function (inc) {
               html += '<li>[' + escapeHtml(inc.hora) + '] <strong>' + escapeHtml(inc.tipo) + '</strong>: ' + escapeHtml(inc.detalle) + (inc.pregunta ? ' (Ítem ' + escapeHtml(inc.pregunta) + ')' : '') + '</li>';
+            });
+            html += '</ul></div></div>';
+          }
+
+          if (pasteIncidents.length > 0) {
+            const groupedPaste = {};
+            const pasteOrder = [];
+            pasteIncidents.forEach(function (inc) {
+              const key = inc.pregunta || 'Sin identificar';
+              const n = parsePasteAttemptCount(inc.detalle);
+              if (!groupedPaste[key]) {
+                groupedPaste[key] = { pregunta: key, intentos: 0, hora: inc.hora || '', detalle: inc.detalle || '' };
+                pasteOrder.push(key);
+              }
+              groupedPaste[key].intentos += n;
+              groupedPaste[key].detalle = inc.detalle || groupedPaste[key].detalle;
+            });
+            html += '<div class="alert alert-neutral" data-box="intentos-pegar"><div><strong>Intentos de pegar (no cuentan como alerta de seguridad):</strong><ul style="margin:6px 0 0 18px;">';
+            pasteOrder.forEach(function (key) {
+              const g = groupedPaste[key];
+              html += '<li>Pregunta <code>' + escapeHtml(g.pregunta) + '</code>: <strong>' + g.intentos + ' intento' + (g.intentos === 1 ? '' : 's') + '</strong>' +
+                (g.hora ? ' (primero ' + escapeHtml(g.hora) + ')' : '') +
+                (g.detalle ? ' — ' + escapeHtml(g.detalle) : '') + '</li>';
             });
             html += '</ul></div></div>';
           }
@@ -4365,6 +4478,7 @@
           (d.items || []).forEach(function (it) {
             const flagHtml = it.alertaTiempo ? ' <span class="badge badge-warn">' + escapeHtml(it.alertaTiempo) + '</span>' : '';
             const tipoIt = String(it.tipo || 'UNICA').toUpperCase();
+            const tipoLabel = QUESTION_TYPE_LABELS[tipoIt] || tipoIt;
             const ptsHtml = it.puntos != null ? ' • ' + escapeHtml(it.puntos) + ' pt' : '';
 
             let statusBadge = '';
@@ -4390,7 +4504,7 @@
             html +=
               '<tr>' +
               '<td>' + it.numero + '</td>' +
-              '<td>' + escapeHtml(it.unidad) + '<br><span class="badge badge-primary">' + escapeHtml(tipoIt) + '</span><small class="text-muted">' + ptsHtml + '</small><br><small class="text-muted">' + escapeHtml(it.id) + '</small></td>' +
+              '<td>' + escapeHtml(it.unidad) + '<br><span class="badge badge-primary">' + escapeHtml(tipoLabel) + '</span><small class="text-muted">' + ptsHtml + '</small><br><small class="text-muted">' + escapeHtml(it.id) + '</small></td>' +
               '<td>' + escapeHtml(it.enunciado) + (it.explicacion ? '<div class="text-muted" style="font-size:12px; margin-top:4px;"><em>Exp.: ' + escapeHtml(it.explicacion) + '</em></div>' : '') + '</td>' +
               '<td>' + statusBadge + '<div style="margin-top:4px; white-space:pre-wrap;">' + escapeHtml(respText) + '</div></td>' +
               '<td style="white-space:pre-wrap;">' + refText + '</td>' +
@@ -4436,12 +4550,23 @@
           lines.push('   Correcta:  ' + it.opcionCorrecta);
           lines.push('');
         });
+        const allInc = Array.isArray(d.incidentes) ? d.incidentes : [];
+        const secInc = allInc.filter(function (i) { return i && i.tipo !== 'PEGAR_BLOQUEADO'; });
+        const pasteInc = allInc.filter(function (i) { return i && i.tipo === 'PEGAR_BLOQUEADO'; });
         lines.push('------------------------------------------------------------------------');
         lines.push('INCIDENTES DE SEGURIDAD:');
-        if (d.incidentes && d.incidentes.length) {
-          d.incidentes.forEach(function (i) { lines.push('- [' + i.hora + '] ' + i.tipo + ': ' + i.detalle); });
+        if (secInc.length) {
+          secInc.forEach(function (i) { lines.push('- [' + i.hora + '] ' + i.tipo + ': ' + i.detalle); });
         } else {
           lines.push('Ninguno.');
+        }
+        if (pasteInc.length) {
+          lines.push('------------------------------------------------------------------------');
+          lines.push('INTENTOS DE PEGAR (NO CUENTAN COMO ALERTA DE SEGURIDAD):');
+          pasteInc.forEach(function (i) {
+            const n = parsePasteAttemptCount(i.detalle);
+            lines.push('- [' + (i.hora || '') + '] Pregunta ' + (i.pregunta || 'Sin identificar') + ': ' + n + ' intento(s) — ' + (i.detalle || ''));
+          });
         }
         downloadFile('reporte_' + d.cedula + '_' + d.radicado + '.txt', lines.join('\n'), 'text/plain;charset=utf-8');
       });
@@ -5369,11 +5494,11 @@
 
         if (tipo === 'UNICA') {
           if (!hasDatos) {
-            const corr = parseInt(q.respuestaCorrecta, 10);
+            const corrRaw = String(q.respuestaCorrecta == null ? '' : q.respuestaCorrecta).trim();
             if (!String(q.opcion1 || '').trim() || !String(q.opcion2 || '').trim() || !String(q.opcion3 || '').trim() || !String(q.opcion4 || '').trim()) {
               errs.push('Faltan opciones (opcion1..4)');
             }
-            if (!(corr >= 1 && corr <= 4)) errs.push('respuestaCorrecta debe ser 1..4');
+            if (!/^[1-4]$/.test(corrRaw)) errs.push('respuestaCorrecta debe ser 1..4');
           } else {
             if (!Array.isArray(d.opciones) || d.opciones.length < 2 || d.opciones.length > 6 || d.opciones.some(function (o) { return !String(o || '').trim(); })) {
               errs.push('datos.opciones debe tener 2 a 6 textos');
@@ -5418,7 +5543,7 @@
       }
 
       function parseBulkInput() {
-        const raw = $('bulkTextInput').value.trim();
+        const raw = $('bulkTextInput').value.replace(/^\uFEFF/, '').trim();
         $('bulkRejectedReport').classList.add('hidden');
         $('bulkRejectedReport').innerHTML = '';
         if (!raw) { showToast('Pega o sube un archivo CSV o JSON primero.', 'warn'); return; }
@@ -5437,7 +5562,7 @@
         } else {
           const rows = parseCsvLines(raw);
           if (rows.length < 2) { showToast('El CSV debe tener encabezados y al menos una fila.', 'warn'); return; }
-          const hdr = rows[0].map(function (h) { return h.toLowerCase().replace(/[^a-z0-9_]/g, ''); });
+          const hdr = rows[0].map(function (h) { return h.replace(/^\uFEFF/, '').toLowerCase().replace(/[^a-z0-9_]/g, ''); });
           const idx = function (names) {
             for (let i = 0; i < names.length; i++) {
               const p = hdr.indexOf(names[i]);
@@ -5464,23 +5589,27 @@
           for (let r = 1; r < rows.length; r++) {
             const cols = rows[r];
             if (cols.join('').trim() === '') continue;
-            const rowObj = {
-              unidad: cUni >= 0 ? cols[cUni] : 'Unidad 3: Gamificación',
-              activa: cAct >= 0 ? cols[cAct] : 'SI',
-              dificultad: cDif >= 0 ? cols[cDif] : 'Media',
-              enunciado: cEnu >= 0 ? cols[cEnu] : '',
-              opcion1: cO1 >= 0 ? cols[cO1] : '',
-              opcion2: cO2 >= 0 ? cols[cO2] : '',
-              opcion3: cO3 >= 0 ? cols[cO3] : '',
-              opcion4: cO4 >= 0 ? cols[cO4] : '',
-              respuestaCorrecta: cCor >= 0 ? cols[cCor] : '',
-              explicacion: cExp >= 0 ? cols[cExp] : '',
-              subtema: cSub >= 0 ? cols[cSub] : '',
-              autor: cAut >= 0 ? cols[cAut] : 'Rafael Uribe Álvarez'
+            const colVal = function (ci, fallback) {
+              if (ci < 0) return fallback;
+              return cols[ci] != null ? String(cols[ci]) : '';
             };
-            if (cTip >= 0 && cols[cTip]) rowObj.tipo = cols[cTip];
-            if (cDat >= 0 && cols[cDat]) rowObj.datos = cols[cDat];
-            if (cPts >= 0 && cols[cPts]) rowObj.puntos = cols[cPts];
+            const rowObj = {
+              unidad: colVal(cUni, 'Unidad 3: Gamificación'),
+              activa: colVal(cAct, 'SI'),
+              dificultad: colVal(cDif, 'Media'),
+              enunciado: colVal(cEnu, ''),
+              opcion1: colVal(cO1, ''),
+              opcion2: colVal(cO2, ''),
+              opcion3: colVal(cO3, ''),
+              opcion4: colVal(cO4, ''),
+              respuestaCorrecta: colVal(cCor, ''),
+              explicacion: colVal(cExp, ''),
+              subtema: colVal(cSub, ''),
+              autor: colVal(cAut, 'Rafael Uribe Álvarez')
+            };
+            if (cTip >= 0 && cols[cTip]) rowObj.tipo = String(cols[cTip]);
+            if (cDat >= 0 && cols[cDat]) rowObj.datos = String(cols[cDat]);
+            if (cPts >= 0 && cols[cPts]) rowObj.puntos = String(cols[cPts]);
             items.push(rowObj);
           }
         }
@@ -5499,7 +5628,7 @@
           const tr = document.createElement('tr');
           tr.innerHTML =
             '<td>' + (i + 1) + '</td>' +
-            '<td><span class="badge ' + (isOk ? 'badge-ok' : 'badge-warn') + '">' + (isOk ? 'Válida' : 'Con alertas') + '</span></td>' +
+            '<td><span class="badge ' + (isOk ? 'badge-ok' : 'badge-danger') + '">' + (isOk ? 'Válida' : 'Error') + '</span></td>' +
             '<td><span class="badge badge-primary">' + escapeHtml(tipo) + '</span></td>' +
             '<td>' + escapeHtml((q && q.unidad) || 'U3') + '</td>' +
             '<td>' + escapeHtml(String((q && q.enunciado) || '').slice(0, 90)) + '</td>' +
@@ -5513,7 +5642,7 @@
         state.teacherData.bulkParsed = isJson ? items : validList;
         const invalidCount = items.length - validList.length;
         $('bulkValidationSummary').textContent = isJson
-          ? ('Analizadas ' + items.length + ' filas JSON: ' + validList.length + ' válidas y ' + invalidCount + ' con alertas. El servidor validará cada fila y reportará las rechazadas.')
+          ? ('Analizadas ' + items.length + ' filas JSON: ' + validList.length + ' válidas y ' + invalidCount + ' con errores. El servidor validará cada fila y reportará las rechazadas.')
           : ('Analizadas ' + items.length + ' filas CSV: ' + validList.length + ' válidas listas para importar, ' + invalidCount + ' con errores (se omitirán).');
         $('btnConfirmBulkImport').disabled = state.teacherData.bulkParsed.length === 0;
         $('bulkPreviewArea').classList.remove('hidden');

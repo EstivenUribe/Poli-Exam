@@ -142,10 +142,296 @@ export function crearBackend() {
   const enVuelo = new Map();
   const maxEnVuelo = new Map();
   let servidorViejo = false;
+  let servidorDeHoy = false;
   let progreso = {};
   let ultimoSeq = 0;
   let reciboFinal = null;
   let listaPreguntas = preguntas;
+  let preguntasActivas = preguntas;
+
+  const estudiantesDeHoy = [
+    { cedula: '900000011', nombre: 'Estudiante Ficticio 011', grupo: 'Grupo 1', modalidad: 'VIRTUAL', numPreguntas: 2, minutos: 90, pinIndividual: '', activo: 'SI' },
+    { cedula: '900000012', nombre: 'Estudiante Ficticio 012', grupo: 'Grupo 1', modalidad: 'VIRTUAL', numPreguntas: 2, minutos: 90, pinIndividual: '', activo: 'SI' },
+    { cedula: '900000013', nombre: 'Estudiante Ficticio 013', grupo: 'Grupo 5', modalidad: 'PRESENCIAL', numPreguntas: 2, minutos: 60, pinIndividual: '', activo: 'SI' },
+    { cedula: '900000014', nombre: 'Estudiante Ficticio 014', grupo: 'Grupo 2', modalidad: 'VIRTUAL', numPreguntas: 2, minutos: 90, pinIndividual: '', activo: 'SI' },
+  ];
+
+  const resultadosDeHoy = [
+    {
+      inicioServidor: '2026-12-06 08:00:00',
+      entregaServidor: '2026-12-06 08:35:00',
+      radicado: 'RAD-HOY-011',
+      cedula: '900000011',
+      nombre: 'Estudiante Ficticio 011',
+      grupo: 'Grupo 1',
+      modalidad: 'VIRTUAL',
+      estado: 'FINALIZADO',
+      nota: 4.0,
+      aciertos: 2,
+      total: 3,
+      pctU3: 100,
+      pctU4: 50,
+      tiempoUsadoSeg: 2100,
+      alertasTotales: 0,
+    },
+    {
+      inicioServidor: '2026-12-06 08:05:00',
+      entregaServidor: '2026-12-06 09:05:00',
+      radicado: 'RAD-HOY-012',
+      cedula: '900000012',
+      nombre: 'Estudiante Ficticio 012',
+      grupo: 'Grupo 1',
+      modalidad: 'VIRTUAL',
+      estado: 'FINALIZADO_TIEMPO',
+      nota: 2.5,
+      aciertos: 1,
+      total: 2,
+      pctU3: 100,
+      pctU4: 0,
+      tiempoUsadoSeg: 3600,
+      alertasTotales: 1,
+    },
+    {
+      inicioServidor: '2026-12-06 08:10:00',
+      entregaServidor: '2026-12-06 08:22:00',
+      radicado: 'RAD-HOY-013',
+      cedula: '900000013',
+      nombre: 'Estudiante Ficticio 013',
+      grupo: 'Grupo 5',
+      modalidad: 'PRESENCIAL',
+      estado: 'CIERRE_FORZADO_SEGURIDAD',
+      nota: 1.0,
+      aciertos: 0,
+      total: 2,
+      pctU3: 0,
+      pctU4: 0,
+      tiempoUsadoSeg: 720,
+      alertasTotales: 3,
+    },
+    {
+      inicioServidor: '2026-12-06 08:15:00',
+      entregaServidor: '',
+      radicado: 'RAD-HOY-014',
+      cedula: '900000014',
+      nombre: 'Estudiante Ficticio 014',
+      grupo: 'Grupo 2',
+      modalidad: 'VIRTUAL',
+      estado: 'EN_CURSO',
+      nota: '',
+      aciertos: '',
+      total: 2,
+      pctU3: '',
+      pctU4: '',
+      tiempoUsadoSeg: 300,
+      alertasTotales: 0,
+    },
+  ];
+
+  const bancoDeHoy = [
+    {
+      id: 'Q-HOY-01',
+      unidad: 'Unidad 3: Gamificación',
+      activa: 'SI',
+      dificultad: 'Media',
+      enunciado: 'Pregunta clásica ficticia del servidor de hoy.',
+      opcion1: 'Alternativa 1',
+      opcion2: 'Alternativa 2',
+      opcion3: 'Alternativa 3',
+      opcion4: 'Alternativa 4',
+      respuestaCorrecta: 2,
+      explicacion: 'Justificación clásica ficticia.',
+      subtema: 'Mecánicas',
+      autor: 'Docente Ficticio',
+      fechaActualizacion: '2026-12-05 18:00:00',
+    },
+  ];
+
+  const detallesDeHoy = new Map([
+    [
+      '900000011',
+      {
+        ...resultadosDeHoy[0],
+        incidentes: [],
+        diagnostico: { latencyMs: 120, monitorDetail: 'Pantalla única verificada' },
+        items: [
+          {
+            numero: 1,
+            id: 'Q-HOY-01',
+            unidad: 'Unidad 3: Gamificación',
+            dificultad: 'Media',
+            enunciado: 'Pregunta clásica ficticia del servidor de hoy.',
+            opcionElegida: 'Alternativa 2',
+            opcionCorrecta: 'Alternativa 2',
+            esCorrecta: true,
+            explicacion: 'Justificación clásica ficticia.',
+            segundos: 35,
+            alertaTiempo: '',
+          },
+          {
+            numero: 2,
+            id: 'Q-HOY-BORRADA',
+            unidad: 'Unidad 4: Inteligencia Artificial',
+            dificultad: 'Media',
+            enunciado: '(Pregunta eliminada del banco)',
+            opcionElegida: 'Opción histórica',
+            opcionCorrecta: 'Opción histórica',
+            esCorrecta: true,
+            explicacion: '',
+            segundos: 22,
+            alertaTiempo: '',
+          },
+          {
+            numero: 3,
+            id: 'Q-HOY-03',
+            unidad: 'Unidad 4: Inteligencia Artificial',
+            dificultad: 'Alta',
+            enunciado: 'Pregunta ficticia sin responder.',
+            opcionElegida: '(Sin responder)',
+            opcionCorrecta: 'Respuesta esperada',
+            esCorrecta: false,
+            explicacion: 'Explicación ficticia 3.',
+            segundos: 40,
+            alertaTiempo: '',
+          },
+        ],
+      },
+    ],
+    [
+      '900000012',
+      {
+        ...resultadosDeHoy[1],
+        incidentes: [
+          { hora: '08:40:10', tipo: 'PERDIDA_FOCO', detalle: 'La ventana del examen perdió el foco.', pregunta: 'Q-HOY-01' },
+        ],
+        diagnostico: { latencyMs: 180, monitorDetail: 'Pantalla única verificada' },
+        items: [
+          {
+            numero: 1,
+            id: 'Q-HOY-01',
+            unidad: 'Unidad 3: Gamificación',
+            dificultad: 'Media',
+            enunciado: 'Pregunta clásica ficticia del servidor de hoy.',
+            opcionElegida: 'Alternativa 2',
+            opcionCorrecta: 'Alternativa 2',
+            esCorrecta: true,
+            explicacion: 'Justificación clásica ficticia.',
+            segundos: 50,
+            alertaTiempo: '',
+          },
+          {
+            numero: 2,
+            id: 'Q-HOY-02',
+            unidad: 'Unidad 4: Inteligencia Artificial',
+            dificultad: 'Básica',
+            enunciado: 'Otra pregunta ficticia.',
+            opcionElegida: '(Sin responder)',
+            opcionCorrecta: 'Alternativa 1',
+            esCorrecta: false,
+            explicacion: '',
+            segundos: 12,
+            alertaTiempo: '',
+          },
+        ],
+      },
+    ],
+    [
+      '900000013',
+      {
+        ...resultadosDeHoy[2],
+        incidentes: [
+          { hora: '08:12:00', tipo: 'CAMBIO_PESTANA', detalle: 'El estudiante salió de la pestaña del examen.', pregunta: 'Q-HOY-01' },
+          { hora: '08:15:30', tipo: 'ATAJO_BLOQUEADO', detalle: 'Intento de usar atajo restringido (F12).', pregunta: 'Q-HOY-01' },
+          { hora: '08:21:45', tipo: 'CAMBIO_PESTANA', detalle: 'El estudiante salió de la pestaña del examen.', pregunta: 'Q-HOY-02' },
+        ],
+        diagnostico: { latencyMs: 90, monitorDetail: 'Pantalla única verificada' },
+        items: [
+          {
+            numero: 1,
+            id: 'Q-HOY-01',
+            unidad: 'Unidad 3: Gamificación',
+            dificultad: 'Media',
+            enunciado: 'Pregunta clásica ficticia del servidor de hoy.',
+            opcionElegida: 'Alternativa 1',
+            opcionCorrecta: 'Alternativa 2',
+            esCorrecta: false,
+            explicacion: 'Justificación clásica ficticia.',
+            segundos: 15,
+            alertaTiempo: 'Rápida',
+          },
+        ],
+      },
+    ],
+    [
+      '900000014',
+      {
+        ...resultadosDeHoy[3],
+        incidentes: [],
+        diagnostico: { latencyMs: 110, monitorDetail: 'Pantalla única verificada' },
+        items: [
+          {
+            numero: 1,
+            id: 'Q-HOY-01',
+            unidad: 'Unidad 3: Gamificación',
+            dificultad: 'Media',
+            enunciado: 'Pregunta clásica ficticia del servidor de hoy.',
+            opcionElegida: '(Sin responder)',
+            opcionCorrecta: 'Alternativa 2',
+            esCorrecta: false,
+            explicacion: '',
+            segundos: 10,
+            alertaTiempo: '',
+          },
+        ],
+      },
+    ],
+  ]);
+
+  function validarPayloadExamen(payload) {
+    if (!payload || typeof payload !== 'object') return false;
+    if (JSON.stringify(payload).length > 40000) return false;
+    if (payload.diagnostico !== undefined && JSON.stringify(payload.diagnostico).length > 5000) return false;
+    if (payload.incidentes !== undefined) {
+      if (!Array.isArray(payload.incidentes) || payload.incidentes.length > 200) return false;
+      for (const inc of payload.incidentes) {
+        if (!inc || typeof inc !== 'object' || JSON.stringify(inc).length > 300) return false;
+      }
+    }
+    if (payload.respuestas !== undefined) {
+      if (!payload.respuestas || typeof payload.respuestas !== 'object' || Array.isArray(payload.respuestas)) return false;
+      const mapaPreguntas = new Map((preguntasActivas || []).map(q => [q.id, q]));
+      for (const [qId, val] of Object.entries(payload.respuestas)) {
+        const q = mapaPreguntas.get(qId);
+        if (!q) continue;
+        const tipo = String(q.tipo || 'UNICA').trim().toUpperCase();
+        if (tipo === 'UNICA' || tipo === 'VF') {
+          const validIds = (q.opciones || []).map(o => o.id);
+          if (typeof val !== 'string' || (val !== '' && !validIds.includes(val))) return false;
+        } else if (tipo === 'MULTIPLE') {
+          const validIds = (q.opciones || []).map(o => o.id);
+          if (!Array.isArray(val) || new Set(val).size !== val.length) return false;
+          if (val.some(id => typeof id !== 'string' || !validIds.includes(id))) return false;
+        } else if (tipo === 'EMPAREJAR') {
+          const validIzq = (q.izquierda || []).map(x => x.id);
+          const validDer = (q.derecha || []).map(x => x.id);
+          if (!val || typeof val !== 'object' || Array.isArray(val)) return false;
+          for (const [k, v] of Object.entries(val)) {
+            if (!validIzq.includes(k) || typeof v !== 'string' || !validDer.includes(v)) return false;
+          }
+        } else if (tipo === 'ORDENAR') {
+          const validElems = (q.elementos || []).map(x => x.id);
+          if (!Array.isArray(val)) return false;
+          if (val.length !== 0) {
+            if (val.length !== validElems.length || new Set(val).size !== validElems.length) return false;
+            if (val.some(id => typeof id !== 'string' || !validElems.includes(id))) return false;
+          }
+        } else if (tipo === 'CORTA' || tipo === 'ABIERTA') {
+          const maxCar = Number(q.maxCaracteres) || 800;
+          if (typeof val !== 'string' || val.length > maxCar) return false;
+        }
+      }
+    }
+    return true;
+  }
 
   let bancoDocente = [
     {
@@ -310,7 +596,11 @@ export function crearBackend() {
       ...progreso,
       ...(servidorViejo ? {} : { seq: ultimoSeq }),
     }),
-    save_progress: ({ respuestas: resp, tiempos, seq }) => {
+    save_progress: payload => {
+      if (!validarPayloadExamen(payload)) {
+        return conCamposServidor({ ok: false, code: 'INVALID_PAYLOAD', error: 'INVALID_PAYLOAD' });
+      }
+      const { respuestas: resp, tiempos, seq } = payload;
       if (reciboFinal) {
         return conCamposServidor({ ok: false, code: 'ALREADY_COMPLETED', receipt: reciboFinal });
       }
@@ -323,7 +613,11 @@ export function crearBackend() {
       progreso = { respuestas: resp, tiempos };
       return conCamposServidor(servidorViejo ? { ok: true } : { ok: true, seq: ultimoSeq });
     },
-    submit_exam: ({ cedula, respuestas: resp }) => {
+    submit_exam: payload => {
+      if (!validarPayloadExamen(payload)) {
+        return conCamposServidor({ ok: false, code: 'INVALID_PAYLOAD', error: 'INVALID_PAYLOAD' });
+      }
+      const { cedula, respuestas: resp, strikes = 0, incidentes = [], tiempos = {}, diagnostico = {} } = payload;
       if (reciboFinal) {
         return conCamposServidor(
           servidorViejo
@@ -332,7 +626,7 @@ export function crearBackend() {
         );
       }
       const { nombre, grupo, modalidad } = estudiante(cedula);
-      const abiertasPend = listaPreguntas.filter(q => String(q.tipo || '').toUpperCase() === 'ABIERTA').length;
+      const abiertasPend = preguntasActivas.filter(q => String(q.tipo || '').toUpperCase() === 'ABIERTA').length;
       reciboFinal = {
         radicado,
         cedula,
@@ -340,13 +634,97 @@ export function crearBackend() {
         grupo,
         modalidad,
         totalRespondidas: Object.keys(resp || {}).length,
-        totalPreguntas: listaPreguntas.length,
+        totalPreguntas: preguntasActivas.length,
         ...(abiertasPend > 0 ? { notaProvisional: true, pendientesManual: abiertasPend } : {}),
       };
+
+      // Registrar entrega en los datos del panel docente para pruebas extremo a extremo
+      const itemsDetalle = preguntasActivas.map((q, idx) => {
+        const tipo = String(q.tipo || 'UNICA').toUpperCase();
+        const rawResp = resp ? resp[q.id] : undefined;
+        return {
+          numero: idx + 1,
+          id: q.id,
+          unidad: q.unidad || 'Evaluación',
+          tipo,
+          puntos: q.puntos ?? 1,
+          enunciado: q.enunciado || '',
+          opcionElegida: typeof rawResp === 'string' ? rawResp : '',
+          opcionCorrecta: '',
+          esCorrecta: Boolean(rawResp),
+          puntaje: tipo === 'ABIERTA' ? null : (rawResp ? 1 : 0),
+          respuesta: rawResp ?? '',
+          ...(tipo === 'ABIERTA' ? { rubrica: 'Rúbrica ficticia.' } : {}),
+          segundos: Number(tiempos[q.id]) || 0,
+          alertaTiempo: '',
+        };
+      });
+      const detailObj = {
+        cedula,
+        nombre,
+        grupo,
+        modalidad,
+        radicado,
+        inicioServidor: '2026-12-06 10:00:00',
+        entregaServidor: '2026-12-06 10:15:00',
+        estado: 'FINALIZADO',
+        nota: 5.0,
+        aciertos: Object.keys(resp || {}).length,
+        total: preguntasActivas.length,
+        pctU3: 100,
+        pctU4: 100,
+        tiempoUsadoSeg: 900,
+        alertasTotales: strikes,
+        pendientesManual: abiertasPend,
+        notaProvisional: abiertasPend > 0,
+        incidentes: structuredClone(incidentes),
+        diagnostico: structuredClone(diagnostico),
+        items: itemsDetalle,
+      };
+      detallesDocente.set(cedula, detailObj);
+      const existingResIdx = resultadosDocente.findIndex(r => r.cedula === cedula);
+      const summaryRow = {
+        cedula,
+        nombre,
+        grupo,
+        modalidad,
+        estado: 'FINALIZADO',
+        nota: detailObj.nota,
+        aciertos: detailObj.aciertos,
+        total: detailObj.total,
+        pctU3: detailObj.pctU3,
+        pctU4: detailObj.pctU4,
+        alertasTotales: strikes,
+        radicado,
+        pendientesManual: abiertasPend,
+        notaProvisional: abiertasPend > 0,
+      };
+      if (existingResIdx !== -1) resultadosDocente[existingResIdx] = summaryRow;
+      else resultadosDocente.push(summaryRow);
+
       return conCamposServidor({ ok: true, receipt: reciboFinal });
     },
     teacher_get_dashboard: ({ teacherCode }) => {
       if (teacherCode !== codigoDocenteFicticio) return { ok: false, error: 'No autorizado' };
+      if (servidorDeHoy) {
+        return {
+          ok: true,
+          serverTimeMs: Date.now(),
+          serverTimeISO: '2026-12-06 10:30:00',
+          config: {
+            pin_presencial: pinFicticio,
+            acceso_virtual_activo: 'SI',
+            acceso_presencial_activo: 'SI',
+            navegacion_sin_retroceso: 'SI',
+            strikes_maximos: '3',
+            nombre_examen: 'Examen ficticio',
+          },
+          students: structuredClone(estudiantesDeHoy),
+          results: structuredClone(resultadosDeHoy),
+          bank: structuredClone(bancoDeHoy),
+          auditRecent: [],
+        };
+      }
       return conCamposServidor({
         ok: true,
         serverTimeISO: '2026-12-06 10:30:00',
@@ -366,6 +744,11 @@ export function crearBackend() {
     },
     teacher_get_student_detail: ({ teacherCode, cedula }) => {
       if (teacherCode !== codigoDocenteFicticio) return { ok: false, error: 'No autorizado' };
+      if (servidorDeHoy) {
+        const detail = detallesDeHoy.get(cedula);
+        if (!detail) return { ok: false, error: 'Detalle no encontrado' };
+        return { ok: true, detail: structuredClone(detail) };
+      }
       const detail = detallesDocente.get(cedula);
       if (!detail) return { ok: false, error: 'Detalle no encontrado' };
       return conCamposServidor({ ok: true, detail: structuredClone(detail) });
@@ -381,6 +764,34 @@ export function crearBackend() {
     },
     teacher_bulk_import_questions: ({ teacherCode, questions }) => {
       if (teacherCode !== codigoDocenteFicticio) return { ok: false, error: 'No autorizado' };
+      if (servidorDeHoy) {
+        let imported = 0;
+        (questions || []).forEach((q, idx) => {
+          const id = 'Q-HOY-IMP-' + (bancoDeHoy.length + idx + 1);
+          bancoDeHoy.push({
+            id,
+            unidad: String(q.unidad || 'Unidad 3: Gamificación'),
+            activa: String(q.activa || 'SI'),
+            dificultad: String(q.dificultad || 'Media'),
+            enunciado: String(q.enunciado || ''),
+            opcion1: String(q.opcion1 || ''),
+            opcion2: String(q.opcion2 || ''),
+            opcion3: String(q.opcion3 || ''),
+            opcion4: String(q.opcion4 || ''),
+            respuestaCorrecta: Number(q.respuestaCorrecta) || 1,
+            explicacion: String(q.explicacion || ''),
+            subtema: String(q.subtema || ''),
+            autor: String(q.autor || 'Docente Ficticio'),
+            fechaActualizacion: '2026-12-06 10:35:00',
+          });
+          imported++;
+        });
+        return {
+          ok: true,
+          imported,
+          bank: structuredClone(bancoDeHoy),
+        };
+      }
       const rechazadas = [];
       let imported = 0;
       (questions || []).forEach((q, idx) => {
@@ -442,8 +853,12 @@ export function crearBackend() {
     usarServidorViejo(activo = true) {
       servidorViejo = Boolean(activo);
     },
+    usarServidorDeHoy(activo = true) {
+      servidorDeHoy = Boolean(activo);
+    },
     establecerPreguntas(nuevas) {
       listaPreguntas = nuevas;
+      preguntasActivas = nuevas;
     },
     establecerSeq(valor) {
       ultimoSeq = valor;
@@ -496,6 +911,9 @@ export function crearBackend() {
           ? paso.json(payload)
           : (paso.json ?? (status === 200 ? respuestas[action]?.(payload) : { ok: false })
             ?? { ok: false, error: 'Acción sin simular' });
+        if (action === 'start_exam' && datosJson && datosJson.ok && Array.isArray(datosJson.questions)) {
+          preguntasActivas = datosJson.questions;
+        }
         const body = paso.texto ?? JSON.stringify(datosJson);
         await ruta.fulfill({
           status,

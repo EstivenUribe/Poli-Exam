@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from './fixtures.mjs';
 import {
   cedulaVirtual,
   codigoDocenteFicticio,
+  preguntasTodosTipos,
 } from './backend-simulado.mjs';
 
 async function abrirPanelDocente(page) {
@@ -249,4 +251,79 @@ test('Calificar una pregunta abierta envía el payload exacto, muestra nota reca
   await page.getByRole('tab', { name: /Resultados en Vivo/i }).click();
   await expect(filaResultado).toContainText('4.75');
   await expect(filaResultado).not.toContainText('Provisional');
+});
+
+test('Extremo a extremo: estudiante pega en CORTA y entrega; docente ve recuadro neutro con pregunta y N, reporte TXT lo incluye y Alertas Seguridad queda en 0', async ({ page, backend }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window.screen, 'availWidth', {
+      configurable: true,
+      get: () => window.innerWidth,
+    });
+  });
+
+  // 1. El estudiante inicia examen con una pregunta CORTA, intenta pegar 3 veces y entrega
+  backend.establecerPreguntas([preguntasTodosTipos[5]]);
+  await page.goto('/');
+  await expect(page.locator('#loginServerBadge')).toContainText('Servidor en línea');
+  await page.locator('#inputCedula').fill(cedulaVirtual);
+  await page.locator('#btnLoginSubmit').click();
+  await expect(page.locator('#view-precheck')).toBeVisible();
+  await expect(page.locator('#diagMonBadge')).toHaveText('Monitor único OK');
+  await page.locator('#chkAcceptRules').check();
+  await page.locator('#btnStartExam').click();
+  await expect(page.locator('#view-exam')).toBeVisible();
+
+  const campo = page.locator('#examTextInput');
+  await campo.fill('ML');
+  await campo.click();
+  await page.keyboard.press('Control+v');
+  await campo.evaluate(el => {
+    for (let i = 0; i < 2; i++) {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', 'COPIA_' + i);
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }
+  });
+  await expect(campo).toHaveValue('ML');
+  await expect(page.locator('#examStrikesBadge')).toHaveText('Alertas: 0 / 3');
+
+  await page.locator('#btnFinishExam').click();
+  await page.getByRole('button', { name: 'Sí, entregar examen' }).click();
+  await expect(page.locator('#view-receipt')).toBeVisible();
+
+  // 2. El docente inicia sesión y abre el detalle del estudiante
+  await page.locator('#btnReceiptExit').click();
+  await page.locator('#inputCedula').fill(codigoDocenteFicticio);
+  await page.locator('#btnLoginSubmit').click();
+  await expect(page.locator('#view-teacher')).toBeVisible();
+
+  await page.getByRole('tab', { name: /Detalle por Estudiante/i }).click();
+  await page.locator('#detailStudentSelect').selectOption(cedulaVirtual);
+  await page.locator('#btnLoadDetail').click();
+
+  const detalle = page.locator('#detailContentArea');
+  // KPI Alertas Seguridad debe quedar en 0
+  const kpiAlertas = detalle.locator('.kpi-card', { hasText: 'Alertas Seguridad' }).locator('.kpi-value');
+  await expect(kpiAlertas).toHaveText('0');
+
+  // No debe aparecer el recuadro rojo de incidentes de seguridad
+  await expect(detalle.locator('[data-box="incidentes-seguridad"]')).toHaveCount(0);
+
+  // Debe aparecer el recuadro neutro con la pregunta y N = 3
+  const recuadroPegar = detalle.locator('[data-box="intentos-pegar"]');
+  await expect(recuadroPegar).toBeVisible();
+  await expect(recuadroPegar).toHaveClass(/alert-neutral/);
+  await expect(recuadroPegar).toContainText('Intentos de pegar (no cuentan como alerta de seguridad)');
+  await expect(recuadroPegar).toContainText('T_CORTA');
+  await expect(recuadroPegar).toContainText('3 intentos');
+
+  // 3. Descargar el reporte .TXT y verificar que incluye la sección de intentos de pegar
+  const [descargaTxt] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#btnDownloadTxtReport').click(),
+  ]);
+  const contenidoTxt = await readFile(await descargaTxt.path(), 'utf8');
+  expect(contenidoTxt).toContain('INCIDENTES DE SEGURIDAD:\nNinguno.');
+  expect(contenidoTxt).toContain('INTENTOS DE PEGAR (NO CUENTAN COMO ALERTA DE SEGURIDAD):');
+  expect(contenidoTxt).toContain('Pregunta T_CORTA: 3 intento(s)');
 });

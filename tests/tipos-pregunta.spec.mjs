@@ -215,10 +215,120 @@ test('Corta y abierta muestran contador, respetan maxCaracteres y bloquean pegar
   const entrega = backend.peticionesDe('submit_exam')[0].payload;
   expect(entrega.strikes).toBe(0);
   const pegados = entrega.incidentes.filter(inc => inc.tipo === 'PEGAR_BLOQUEADO');
-  expect(pegados.length).toBeGreaterThanOrEqual(2);
-  expect(pegados.map(i => i.pregunta)).toContain('T_CORTA');
-  expect(pegados.map(i => i.pregunta)).toContain('T_ABIERTA');
+  expect(pegados).toHaveLength(2);
+  const incCorta = pegados.find(i => i.pregunta === 'T_CORTA');
+  const incAbierta = pegados.find(i => i.pregunta === 'T_ABIERTA');
+  expect(incCorta.detalle).toMatch(/^Intentos de pegar bloqueados: 1 \(último \d{2}:\d{2}:\d{2}\)$/);
+  expect(incAbierta.detalle).toMatch(/^Intentos de pegar bloqueados: 2 \(último \d{2}:\d{2}:\d{2}\)$/);
   expect(entrega.incidentes.some(inc => inc.tipo === 'ATAJO_BLOQUEADO')).toBe(false);
+});
+
+test('500 intentos de pegar (paste, Ctrl+V y tecla sostenida) en dos preguntas generan 2 incidentes con N exacto, 0 strikes y pasan validación del servidor', async ({ page, backend }) => {
+  await page.clock.install();
+  const cortaYAbierta = [preguntasTodosTipos[5], preguntasTodosTipos[6]];
+  await iniciarExamenConPreguntas(page, backend, cortaYAbierta);
+
+  // Pregunta 1 (T_CORTA): 100 paste + 50 Ctrl+V + 100 tecla sostenida + 1 acción combinada keydown+paste = 251 intentos
+  const campoCorta = page.locator('#examTextInput');
+  await campoCorta.fill('ML');
+  await campoCorta.click();
+  await campoCorta.evaluate(el => {
+    for (let i = 0; i < 100; i++) {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', 'PEGADO_' + i);
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }
+    for (let i = 0; i < 100; i++) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, repeat: true, bubbles: true, cancelable: true }));
+    }
+    // Una acción que dispara keydown Ctrl+V y paste a la vez debe contar solo 1 vez
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true, cancelable: true }));
+    const dtCombo = new DataTransfer();
+    dtCombo.setData('text/plain', 'COMBO');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dtCombo, bubbles: true, cancelable: true }));
+  });
+  for (let i = 0; i < 50; i++) {
+    await page.keyboard.press('Control+v');
+  }
+  await expect(campoCorta).toHaveValue('ML');
+  await expect(page.locator('#examStrikesBadge')).toHaveText('Alertas: 0 / 3');
+
+  // Avanzar a pregunta 2 (T_ABIERTA): 100 paste + 149 tecla sostenida = 249 intentos (total 500)
+  await page.locator('#btnNextQuestion').click();
+  const campoAbierta = page.locator('#examTextInput');
+  await campoAbierta.fill('Respuesta propia');
+  await campoAbierta.click();
+  await campoAbierta.evaluate(el => {
+    for (let i = 0; i < 100; i++) {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', 'COPIA_' + i);
+      el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }
+    for (let i = 0; i < 149; i++) {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, repeat: true, bubbles: true, cancelable: true }));
+    }
+  });
+  await expect(campoAbierta).toHaveValue('Respuesta propia');
+  await expect(page.locator('#examStrikesBadge')).toHaveText('Alertas: 0 / 3');
+
+  // Esperar autoguardado agrupado y verificar aceptación del simulado
+  await avanzarRelojEnPasos(page, 10_500, 1000);
+  await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(1);
+  const guardado = backend.peticionesDe('save_progress')[0].payload;
+  expect(guardado.strikes).toBe(0);
+  expect(guardado.incidentes).toHaveLength(2);
+  expect(guardado.incidentes[0]).toMatchObject({ tipo: 'PEGAR_BLOQUEADO', pregunta: 'T_CORTA' });
+  expect(guardado.incidentes[0].detalle).toMatch(/^Intentos de pegar bloqueados: 251 \(último \d{2}:\d{2}:\d{2}\)$/);
+  expect(guardado.incidentes[1]).toMatchObject({ tipo: 'PEGAR_BLOQUEADO', pregunta: 'T_ABIERTA' });
+  expect(guardado.incidentes[1].detalle).toMatch(/^Intentos de pegar bloqueados: 249 \(último \d{2}:\d{2}:\d{2}\)$/);
+  for (const inc of guardado.incidentes) {
+    expect(JSON.stringify(inc).length).toBeLessThanOrEqual(300);
+  }
+  await expect(page.locator('#examAutosaveStatus')).toContainText('Guardado (');
+
+  // Entregar y verificar aceptación de submit_exam por el simulado
+  await page.locator('#btnFinishExam').click();
+  await page.getByRole('button', { name: 'Sí, entregar examen' }).click();
+  await expect(page.locator('#view-receipt')).toBeVisible();
+  const entrega = backend.peticionesDe('submit_exam')[0].payload;
+  expect(entrega.strikes).toBe(0);
+  expect(entrega.incidentes).toHaveLength(2);
+  expect(entrega.incidentes[0].detalle).toContain('Intentos de pegar bloqueados: 251');
+  expect(entrega.incidentes[1].detalle).toContain('Intentos de pegar bloqueados: 249');
+});
+
+test('El backend simulado rechaza con INVALID_PAYLOAD incidentes > 200, incidente > 300 chars, diagnostico > 5000, payload > 40000 y respuestas fuera de formato', async ({ page, backend }) => {
+  await iniciarExamenConPreguntas(page, backend, [preguntasTodosTipos[4]]); // ORDENAR
+
+  const resultados = await page.evaluate(async () => {
+    const url = 'https://script.google.com/macros/s/ficticio/exec';
+    async function enviar(action, payload) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, payload }),
+      });
+      return r.json();
+    }
+    const muchosInc = Array.from({ length: 201 }, (_, i) => ({ hora: '10:00:00', tipo: 'PEGAR_BLOQUEADO', detalle: 'x' + i, pregunta: 'P1' }));
+    const incLargo = [{ hora: '10:00:00', tipo: 'PEGAR_BLOQUEADO', detalle: 'a'.repeat(300), pregunta: 'P1' }];
+    const diagLargo = { nota: 'd'.repeat(5100) };
+    const payloadGigante = { cedula: '900000001', radicado: 'RAD-FICTICIO-001', extra: 'z'.repeat(40100), respuestas: {} };
+    const ordenIncompleto = { cedula: '900000001', radicado: 'RAD-FICTICIO-001', respuestas: { T_ORD: ['e1', 'e2'] } };
+
+    return {
+      r201: await enviar('save_progress', { cedula: '900000001', radicado: 'RAD-FICTICIO-001', incidentes: muchosInc, respuestas: {} }),
+      r301: await enviar('save_progress', { cedula: '900000001', radicado: 'RAD-FICTICIO-001', incidentes: incLargo, respuestas: {} }),
+      rDiag: await enviar('submit_exam', { cedula: '900000001', radicado: 'RAD-FICTICIO-001', diagnostico: diagLargo, respuestas: {} }),
+      r40k: await enviar('save_progress', payloadGigante),
+      rOrd: await enviar('save_progress', ordenIncompleto),
+    };
+  });
+
+  for (const res of Object.values(resultados)) {
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe('INVALID_PAYLOAD');
+  }
 });
 
 test('Varias teclas seguidas en un texto generan como máximo un guardado agrupado con WP3', async ({ page, backend }) => {

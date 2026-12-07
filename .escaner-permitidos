@@ -1,0 +1,2 @@
+R2 sha256:7af2b64b78c0e71c68d00b931a900fde3f62352281ae4a2bf5c9c7b6900d02a5 # PIN ficticio '0000' del backend simulado de las pruebas (tests/backend-simulado.mjs); no es un PIN real.
+R2 sha256:04974cae6360ea9eed9a7fd2d10168de0449a2ca67c5162c2e71e4d9301552b6 # PIN ficticio incorrecto '0001' de la prueba de PIN (tests/examen.spec.mjs); no es un PIN real.

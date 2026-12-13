@@ -1,0 +1,52 @@
+name: Escáner de secretos
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  escanear:
+    if: github.event.deleted != true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Probar la lógica del escáner en el CI
+        run: node --test tests/escaner-ci.test.mjs
+      - name: Verificar la huella del escáner
+        run: |
+          sha256sum -c <<'HUELLA'
+          5e304d036d4116285bee1413bc004b1c68b0a11d0c8d068e9ff6b50e590f5844  scripts/escanear-secretos.mjs
+          HUELLA
+      - name: Escanear la copia de trabajo y los commits nuevos
+        shell: bash
+        env:
+          INICIO: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FIN: ${{ github.event.pull_request.head.sha || github.event.after }}
+          REFERENCIA: ${{ github.ref }}
+        run: |
+          if [[ "$INICIO" == 0000000000000000000000000000000000000000 ]]; then
+            commits=$(git rev-list "$FIN" --not \
+              --exclude="origin/${REFERENCIA#refs/heads/}" \
+              --exclude=origin/HEAD --remotes=origin)
+          else
+            commits=$(git rev-list "$INICIO..$FIN")
+          fi
+
+          resultado=0
+          node scripts/escanear-secretos.mjs . || resultado=$?
+          for commit in $commits; do
+            printf 'Escaneando commit %s\n' "$commit"
+            codigo=0
+            node scripts/escanear-secretos.mjs --ref "$commit" . || codigo=$?
+            if (( codigo > resultado )); then
+              resultado=$codigo
+            fi
+          done
+          exit "$resultado"

@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
+
+const informeIntegridadBase = JSON.parse(
+  readFileSync(new URL('./datos/informe-integridad-ficticio.json', import.meta.url), 'utf8'),
+);
+
+export function clonarInformeIntegridadBase() {
+  return structuredClone(informeIntegridadBase);
+}
 
 export const cedulaVirtual = '900000001';
 export const cedulaPresencial = '900000002';
@@ -148,6 +157,7 @@ export function crearBackend() {
   let reciboFinal = null;
   let listaPreguntas = preguntas;
   let preguntasActivas = preguntas;
+  let informeIntegridad = null;
 
   const estudiantesDeHoy = [
     { cedula: '900000011', nombre: 'Estudiante Ficticio 011', grupo: 'Grupo 1', modalidad: 'VIRTUAL', numPreguntas: 2, minutos: 90, pinIndividual: '', activo: 'SI' },
@@ -847,6 +857,11 @@ export function crearBackend() {
       }
       return conCamposServidor({ ok: true, detail: structuredClone(detail) });
     },
+    teacher_integrity_report: ({ teacherCode }) => {
+      if (teacherCode !== codigoDocenteFicticio) return { ok: false, error: 'No autorizado' };
+      const base = informeIntegridad ? structuredClone(informeIntegridad) : structuredClone(informeIntegridadBase);
+      return conCamposServidor(base);
+    },
   };
 
   return {
@@ -862,6 +877,9 @@ export function crearBackend() {
     },
     establecerSeq(valor) {
       ultimoSeq = valor;
+    },
+    establecerInformeIntegridad(informe) {
+      informeIntegridad = informe ? structuredClone(informe) : null;
     },
     configurar(accion, ...pasos) {
       secuencias.set(accion, pasos);

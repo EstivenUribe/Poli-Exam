@@ -1996,7 +1996,31 @@
       /* =====================================================================
        * CONFIGURACIÓN PRINCIPAL — PEGAR AQUÍ LA URL DE APPS SCRIPT (/exec)
        * ===================================================================== */
-      const WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwe_r6U-qChtXSTR1Lw6hoRDXlrLXT8VJe8do2RG3wP6R_fH2629WR8_ZgbZvdyE_x9Rg/exec';
+      const URL_PRODUCCION = 'https://script.google.com/macros/s/AKfycbwe_r6U-qChtXSTR1Lw6hoRDXlrLXT8VJe8do2RG3wP6R_fH2629WR8_ZgbZvdyE_x9Rg/exec';
+
+      function elegirServidor() {
+        if (location.protocol === 'http:' &&
+            (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+          const url = window.POLI_EXAM_STAGING_URL;
+          if (typeof url === 'string' && url !== URL_PRODUCCION &&
+              /^https:\/\/script\.google\.com\/macros\/s\/AKfy[A-Za-z0-9_-]+\/exec$/.test(url)) {
+            return { nombre: 'staging', url };
+          }
+        }
+        return { nombre: 'produccion', url: URL_PRODUCCION };
+      }
+
+      const SERVIDOR = elegirServidor();
+      const WEBHOOK_URL = SERVIDOR.url;
+      if (SERVIDOR.nombre === 'staging') {
+        document.title = '[STAGING] ' + document.title;
+        const aviso = document.createElement('div');
+        aviso.setAttribute('role', 'status');
+        aviso.textContent = 'STAGING — servidor de pruebas con datos ficticios. Lo que respondas aquí no cuenta.';
+        aviso.style.cssText = 'background: #fef3c7; color: #78350f; padding: 12px; text-align: center; font-weight: bold';
+        document.body.prepend(aviso);
+      }
+
       const SALT_RESPALDO = 'POLI_JIC_PED1_2026_RUA_SHA256_SALT_V1';
       // El código docente NO va en este archivo (el repositorio es público).
       // Lo que se escribe en el campo de cédula se envía a 'check_access' y solo

@@ -1,0 +1,12 @@
+{
+  "name": "wp0-pruebas-web",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:sintaxis && npm run test:web",
+    "test:web": "playwright test",
+    "test:sintaxis": "node --test tests/sintaxis.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

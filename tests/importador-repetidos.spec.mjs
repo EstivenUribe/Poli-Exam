@@ -43,9 +43,9 @@ test('La vista previa marca como rechazadas las preguntas repetidas, con su moti
     ['Rechazada', 'El ID Q-FICT-01 ya existe en el banco.'],
     ['Válida', ''],
     ['Rechazada', 'El ID Q-NUEVA-1 se repite en esta importación.'],
-    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado.'],
+    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.'],
     ['Válida', ''],
-    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado.'],
+    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.'],
     ['Error', 'Falta enunciado'],
   ]);
   await expect(page.locator('#bulkValidationSummary'))
@@ -91,7 +91,7 @@ test('En CSV, una fila cuyo enunciado ya existe se marca como rechazada y no se 
   ].join('\n');
 
   expect(await analizar(page, csv)).toEqual([
-    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado.'],
+    ['Rechazada', 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.'],
     ['Válida', ''],
   ]);
   await expect(page.locator('#bulkValidationSummary'))

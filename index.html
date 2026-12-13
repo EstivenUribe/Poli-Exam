@@ -6227,7 +6227,7 @@
           if (idPropio && idsUsados.has(idPropio)) {
             return 'El ID ' + idPropio + (idsDelBanco.has(idPropio) ? ' ya existe en el banco.' : ' se repite en esta importación.');
           }
-          if (!idPropio && enunciadosUsados.has(enunciadoNormal)) return 'Ya existe una pregunta con el mismo enunciado.';
+          if (!idPropio && enunciadosUsados.has(enunciadoNormal)) return 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.';
           if (idPropio) idsUsados.add(idPropio);
           enunciadosUsados.add(enunciadoNormal);
           return '';

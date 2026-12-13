@@ -833,7 +833,7 @@ export function crearBackend() {
           return;
         }
         if (!idPropio && enunciadosUsados.has(normal(q.enunciado))) {
-          rechazadas.push({ fila, motivo: 'Ya existe una pregunta con el mismo enunciado.' });
+          rechazadas.push({ fila, motivo: 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.' });
           return;
         }
         if (idPropio) idsUsados.add(idPropio);
@@ -843,7 +843,11 @@ export function crearBackend() {
         imported++;
       });
       if (imported === 0) {
-        return conCamposServidor({ ok: false, error: 'Ninguna fila cumplió los campos mínimos obligatorios.', rechazadas });
+        const repetida = r => /^El ID .* (ya existe en el banco|se repite en esta importación)\.$|^Ya existe una pregunta con el mismo enunciado/.test(r.motivo);
+        const error = rechazadas.some(repetida)
+          ? 'Ninguna fila se importó. Revisa el motivo de cada fila rechazada.'
+          : 'Ninguna fila cumplió los campos mínimos obligatorios.';
+        return conCamposServidor({ ok: false, error, rechazadas });
       }
       return conCamposServidor({
         ok: true,

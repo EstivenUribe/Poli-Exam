@@ -19,3 +19,13 @@ El backend (`Code.gs`) está en un repo privado aparte y se despliega por su cue
 ## Probar un cambio
 
 Abre la URL de GitHub Pages después del push. El indicador «Servidor en línea» confirma que la página llega a Apps Script.
+
+## Probar el examen contra staging
+
+Con Node 20 o posterior, el servidor local inyecta la URL de staging en la página al servirla en 127.0.0.1. La URL de staging nunca va en el repositorio.
+
+```bash
+POLI_EXAM_STAGING_URL='<URL /exec de staging>' node scripts/servir-staging.mjs
+```
+
+Abre la dirección que imprime el comando y comprueba que aparece el aviso ámbar de STAGING antes de usar datos ficticios.

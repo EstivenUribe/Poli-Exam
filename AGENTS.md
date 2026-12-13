@@ -8,3 +8,4 @@
 - `SALT_RESPALDO` debe coincidir con la de `Code.gs` en el repo privado.
 - Antes de hacer commit, revisa la sintaxis del script embebido; por ejemplo, extrae el bloque `<script>` a un `.js` y corre `node --check`.
 - El plan de trabajo vigente está en el repo privado, `../Poli-Exam-API/docs/ORQUESTACION.md`. Léelo antes de empezar cualquier tarea.
+- El cliente elige el servidor en `elegirServidor()`. Usa producción siempre, salvo en HTTP en `localhost` o `127.0.0.1` con una URL válida de staging inyectada por `scripts/servir-staging.mjs`. Nunca se acepta una URL de servidor desde la dirección de la página.

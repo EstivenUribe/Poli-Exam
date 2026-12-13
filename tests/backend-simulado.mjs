@@ -889,7 +889,7 @@ export function crearBackend() {
       assert.equal(peticion.method(), 'POST');
       assert.equal(peticion.headers()['content-type'], 'text/plain;charset=utf-8');
       const { action, payload } = JSON.parse(peticion.postData());
-      peticiones.push({ action, payload, recibidaEnMs: Date.now() });
+      peticiones.push({ action, payload, url: peticion.url(), recibidaEnMs: Date.now() });
 
       const actual = (enVuelo.get(action) ?? 0) + 1;
       enVuelo.set(action, actual);

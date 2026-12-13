@@ -365,6 +365,11 @@
       border-radius: 50%;
       background: #FFFFFF;
     }
+    .exam-frozen .option-card {
+      pointer-events: none;
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
 
     /* Directiva de integridad académica (OCR/Visión) */
     .integrity-directive {
@@ -784,6 +789,7 @@
       </div>
 
       <div id="examWarnBanner" class="alert alert-warn hidden"></div>
+      <div id="examTimeUpBanner" class="alert alert-warn hidden" role="status" aria-live="assertive"></div>
 
       <div class="card">
         <div class="flex-between mb-12">
@@ -826,7 +832,7 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <div>
               <strong>PENDIENTE DE SINCRONIZACIÓN CON LA NUBE</strong><br />
-              Se perdió la conexión al servidor tras 3 reintentos automáticos. <strong>NO cierres esta ventana todavía.</strong>
+              Se perdió la conexión al servidor tras varios reintentos automáticos. <strong>NO cierres esta ventana todavía.</strong>
             </div>
           </div>
 
@@ -1374,6 +1380,7 @@
       const state = {
         serverOnline: false,
         serverLatencyMs: 0,
+        serverDurationMs: 0,
         serverOffsetMs: 0,
         role: null,
         teacherCode: '',
@@ -1384,6 +1391,7 @@
         diagnostico: { netOk: false, latencyMs: 0, monitorOk: false, monitorDetail: '' },
         exam: {
           active: false,
+          frozen: false,
           radicado: '',
           questions: [],
           currentIndex: 0,
@@ -1394,10 +1402,19 @@
           incidentes: [],
           remainingSec: 0,
           timerInterval: null,
-          autosaveInterval: null,
+          autosaveTimeout: null,
+          periodicAutosaveTimeout: null,
+          timeUpTimeout: null,
           envInterval: null,
           wmInterval: null,
-          answeredSinceSave: 0,
+          dirty: false,
+          dirtyVersion: 0,
+          saveInFlight: false,
+          lastSaveAt: 0,
+          nextSeq: 1,
+          lastSeq: 0,
+          autosaveAbortController: null,
+          autosaveOffline: false,
           submitting: false,
           lastStrikeAt: 0,
           resizeObserver: null
@@ -1499,34 +1516,246 @@
       }
 
       /**
-       * Petición POST compatible con Google Sites + Apps Script (sin preflight CORS)
+       * Parámetros de resiliencia del cliente estudiante
        */
-      async function apiPost(action, payload) {
+      const STUDENT_RETRY_ACTIONS = {
+        start_exam: true,
+        save_progress: true,
+        submit_exam: true
+      };
+      const API_TIMEOUT_MS = 30000;
+      const BACKOFF_BASE_MS = 1000;
+      const BACKOFF_MAX_MS = 60000;
+      const START_RETRY_MAX_MS = 30000;
+      const SUBMIT_RETRY_MAX_MS = 90000;
+      const TIMEUP_JITTER_MAX_MS = 20000;
+      const AUTOSAVE_MIN_INTERVAL_MS = 30000;
+      const AUTOSAVE_COALESCE_MS = 10000;
+      const AUTOSAVE_PERIODIC_MIN_MS = 45000;
+      const AUTOSAVE_PERIODIC_MAX_MS = 75000;
+      const LOCAL_BACKUP_KEY = 'poli_ped1_temp_cache';
+
+      function sleepAbortable(ms, signal) {
+        return new Promise(function (resolve, reject) {
+          if (signal && signal.aborted) {
+            const err = new Error('Operación cancelada.');
+            err.name = 'AbortError';
+            err.cancelled = true;
+            reject(err);
+            return;
+          }
+          let onAbort = null;
+          const id = setTimeout(function () {
+            if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+            resolve();
+          }, ms);
+          if (signal) {
+            onAbort = function () {
+              clearTimeout(id);
+              const err = new Error('Operación cancelada.');
+              err.name = 'AbortError';
+              err.cancelled = true;
+              reject(err);
+            };
+            signal.addEventListener('abort', onAbort, { once: true });
+          }
+        });
+      }
+
+      function computeRetryDelayMs(attempt, retryAfterMs) {
+        const expMs = Math.min(BACKOFF_MAX_MS, BACKOFF_BASE_MS * Math.pow(2, attempt));
+        const jitterMs = Math.floor(Math.random() * Math.min(1000, expMs * 0.25));
+        const backoffMs = Math.min(BACKOFF_MAX_MS, expMs + jitterMs);
+        if (typeof retryAfterMs === 'number' && retryAfterMs > 0) {
+          return Math.max(backoffMs, retryAfterMs);
+        }
+        return backoffMs;
+      }
+
+      async function apiPostOnce(action, payload, timeoutMs, externalSignal) {
         if (!WEBHOOK_URL || WEBHOOK_URL.indexOf('http') !== 0) {
           throw new Error('WEBHOOK_URL no está configurado. Pega la URL /exec de tu Google Apps Script en examen_parcial.html.');
         }
         const t0 = performance.now();
-        const resp = await fetch(WEBHOOK_URL, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: action, payload: payload || {} })
-        });
-        if (!resp.ok) {
-          throw new Error('Respuesta HTTP ' + resp.status + ' del servidor.');
+        const controller = (typeof AbortController !== 'undefined' && (timeoutMs > 0 || externalSignal))
+          ? new AbortController()
+          : null;
+        let timedOut = false;
+        let abortedExternally = false;
+        let timerId = null;
+        let onExternalAbort = null;
+
+        if (controller) {
+          if (externalSignal) {
+            if (externalSignal.aborted) {
+              const cancelErr = new Error('Petición cancelada.');
+              cancelErr.name = 'AbortError';
+              cancelErr.cancelled = true;
+              throw cancelErr;
+            }
+            onExternalAbort = function () {
+              abortedExternally = true;
+              controller.abort();
+            };
+            externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+          }
+          if (timeoutMs > 0) {
+            timerId = setTimeout(function () {
+              timedOut = true;
+              controller.abort();
+            }, timeoutMs);
+          }
         }
-        const text = await resp.text();
+
+        let resp;
+        let text;
+        try {
+          const fetchOpts = {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: action, payload: payload || {} })
+          };
+          if (controller) fetchOpts.signal = controller.signal;
+          resp = await fetch(WEBHOOK_URL, fetchOpts);
+          if (!resp.ok) {
+            const httpErr = new Error('Respuesta HTTP ' + resp.status + ' del servidor.');
+            httpErr.retryable = true;
+            httpErr.isNetwork = true;
+            throw httpErr;
+          }
+          text = await resp.text();
+        } catch (err) {
+          if (abortedExternally || (err && err.cancelled)) {
+            const cancelErr = new Error('Petición cancelada.');
+            cancelErr.name = 'AbortError';
+            cancelErr.cancelled = true;
+            throw cancelErr;
+          }
+          if (timedOut) {
+            const toErr = new Error('Tiempo de espera agotado (' + Math.round(timeoutMs / 1000) + ' s).');
+            toErr.retryable = true;
+            toErr.isNetwork = true;
+            toErr.isTimeout = true;
+            throw toErr;
+          }
+          if (err && typeof err.retryable === 'undefined') {
+            err.retryable = true;
+            err.isNetwork = true;
+          }
+          throw err;
+        } finally {
+          if (timerId) clearTimeout(timerId);
+          if (externalSignal && onExternalAbort) {
+            externalSignal.removeEventListener('abort', onExternalAbort);
+          }
+        }
+
         let data;
         try {
           data = JSON.parse(text);
         } catch (e) {
-          throw new Error('El servidor no devolvió JSON válido. Verifica que Apps Script esté publicado para "Cualquier persona".');
+          const jsonErr = new Error('El servidor no devolvió JSON válido. Verifica que Apps Script esté publicado para "Cualquier persona".');
+          jsonErr.retryable = true;
+          jsonErr.isNetwork = true;
+          jsonErr.isInvalidJson = true;
+          throw jsonErr;
+        }
+        if (!data || typeof data !== 'object') {
+          const shapeErr = new Error('El servidor devolvió una respuesta vacía o inesperada.');
+          shapeErr.retryable = true;
+          shapeErr.isNetwork = true;
+          throw shapeErr;
         }
         state.serverLatencyMs = Math.round(performance.now() - t0);
-        if (data && data.serverTimeMs) {
+        if (typeof data.serverMs === 'number') {
+          state.serverDurationMs = data.serverMs;
+        }
+        if (typeof data.serverTimeMs === 'number') {
           state.serverOffsetMs = data.serverTimeMs - Date.now();
         }
         return data;
+      }
+
+      /**
+       * Petición POST compatible con Google Sites + Apps Script (sin preflight CORS).
+       * Aplica timeout de 30 s y reintentos exponenciales solo a acciones del estudiante
+       * (start_exam, save_progress, submit_exam).
+       */
+      async function apiPost(action, payloadOrBuilder, options) {
+        if (!STUDENT_RETRY_ACTIONS[action]) {
+          const staticPayload = typeof payloadOrBuilder === 'function' ? payloadOrBuilder() : payloadOrBuilder;
+          return apiPostOnce(action, staticPayload, 0, null);
+        }
+
+        const opts = options || {};
+        const signal = opts.signal || null;
+        const onRetry = typeof opts.onRetry === 'function' ? opts.onRetry : null;
+        const defaultMaxMs = action === 'submit_exam'
+          ? SUBMIT_RETRY_MAX_MS
+          : (action === 'start_exam' ? START_RETRY_MAX_MS : Infinity);
+        const maxDurationMs = typeof opts.maxDurationMs === 'number' ? opts.maxDurationMs : defaultMaxMs;
+        const startMs = Date.now();
+        let attempt = 0;
+
+        while (true) {
+          const currentPayload = typeof payloadOrBuilder === 'function' ? payloadOrBuilder() : payloadOrBuilder;
+          let retryReason = null;
+          let retryAfterMs = 0;
+          let lastRes = null;
+          let lastErr = null;
+
+          try {
+            const data = await apiPostOnce(action, currentPayload, API_TIMEOUT_MS, signal);
+            if (data.ok === true) {
+              return data;
+            }
+            if (data.code === 'SERVER_BUSY') {
+              retryReason = 'SERVER_BUSY';
+              retryAfterMs = (typeof data.retryAfterMs === 'number' && data.retryAfterMs > 0) ? data.retryAfterMs : 0;
+              lastRes = data;
+            } else {
+              // Error de negocio (NOT_FOUND, INVALID_PIN, ACCESS_CLOSED, INVALID_PAYLOAD, ALREADY_COMPLETED, etc.): no reintentar.
+              if (data.code === 'INVALID_PAYLOAD') {
+                console.error('Error de negocio INVALID_PAYLOAD en ' + action + ':', data);
+              }
+              return data;
+            }
+          } catch (err) {
+            if (err && err.cancelled) throw err;
+            if (!err || !err.retryable) throw err;
+            retryReason = 'NETWORK';
+            lastErr = err;
+          }
+
+          const elapsedMs = Date.now() - startMs;
+          if (elapsedMs >= maxDurationMs) {
+            if (lastRes) return lastRes;
+            throw lastErr;
+          }
+
+          let waitMs = computeRetryDelayMs(attempt, retryAfterMs);
+          if (isFinite(maxDurationMs)) {
+            const remainingMs = maxDurationMs - elapsedMs;
+            if (waitMs > remainingMs) {
+              waitMs = retryAfterMs > 0 ? Math.max(remainingMs, retryAfterMs) : remainingMs;
+            }
+          }
+
+          if (onRetry) {
+            onRetry({
+              attempt: attempt,
+              waitMs: waitMs,
+              reason: retryReason,
+              response: lastRes,
+              error: lastErr,
+              elapsedMs: elapsedMs
+            });
+          }
+
+          attempt++;
+          await sleepAbortable(waitMs, signal);
+        }
       }
 
       /* =====================================================================
@@ -1863,22 +2092,104 @@
       /* =====================================================================
        * 3. MOTOR DEL EXAMEN ACTIVO + CANVAS HiDPI + SEGURIDAD + AUTOSAVE
        * ===================================================================== */
+      function parseSafeSeq(val) {
+        return (typeof val === 'number' && Number.isSafeInteger(val) && val >= 0) ? val : 0;
+      }
+
+      function readLocalExamBackup() {
+        try {
+          const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return (parsed && typeof parsed === 'object') ? parsed : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveLocalExamBackup() {
+        const ex = state.exam;
+        try {
+          localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({
+            radicado: ex.radicado,
+            cedula: state.student ? state.student.cedula : '',
+            seq: ex.lastSeq,
+            respuestas: ex.respuestas,
+            tiempos: ex.tiempos,
+            strikes: ex.strikes,
+            incidentes: ex.incidentes,
+            dirty: ex.dirty,
+            updatedAt: Date.now()
+          }));
+        } catch (e) {}
+      }
+
+      function clearLocalExamBackup() {
+        try {
+          localStorage.removeItem(LOCAL_BACKUP_KEY);
+        } catch (e) {}
+      }
+
+      function setAutosaveStatus(mode) {
+        const stEl = $('examAutosaveStatus');
+        if (!stEl) return;
+        if (mode === 'saving') {
+          stEl.textContent = 'Guardando…';
+        } else if (mode === 'saved') {
+          stEl.textContent = 'Guardado (' + new Date().toTimeString().slice(0, 8) + ')';
+        } else if (mode === 'offline') {
+          stEl.textContent = 'Sin conexión, tus respuestas están a salvo en este equipo';
+        }
+      }
+
       function initActiveExam(res) {
         const ex = state.exam;
         clearExamTimers();
 
         ex.active = true;
+        ex.frozen = false;
         ex.submitting = false;
         ex.radicado = res.radicado;
         ex.questions = res.questions || [];
-        ex.respuestas = res.respuestas || {};
-        ex.tiempos = res.tiempos || {};
+        ex.respuestas = Object.assign({}, res.respuestas || {});
+        ex.tiempos = Object.assign({}, res.tiempos || {});
         ex.strikes = res.strikes || 0;
-        ex.incidentes = Array.isArray(res.incidentes) ? res.incidentes : [];
+        ex.incidentes = Array.isArray(res.incidentes) ? res.incidentes.slice() : [];
         ex.remainingSec = res.remainingSec || (state.student.minutos * 60);
-        ex.answeredSinceSave = 0;
+        ex.dirty = false;
+        ex.dirtyVersion = 0;
+        ex.saveInFlight = false;
+        ex.lastSaveAt = 0;
+        ex.autosaveOffline = false;
         ex.lastStrikeAt = 0;
         state.configPublic = res.configPublic || state.configPublic;
+
+        // Reconciliar secuencia monotónica entre copia local y servidor
+        const localBackup = readLocalExamBackup();
+        const sameAttempt = !!(
+          localBackup &&
+          state.student &&
+          localBackup.cedula === state.student.cedula &&
+          localBackup.radicado === res.radicado
+        );
+        const localSeq = sameAttempt ? parseSafeSeq(localBackup.seq) : 0;
+        const serverSeq = parseSafeSeq(res.seq);
+        const baseSeq = Math.max(localSeq, serverSeq);
+        ex.lastSeq = baseSeq;
+        ex.nextSeq = baseSeq + 1;
+
+        const usarCopiaLocal = sameAttempt && (
+          localSeq > serverSeq ||
+          (localBackup.dirty && localSeq >= serverSeq)
+        );
+        if (usarCopiaLocal && localBackup.respuestas && typeof localBackup.respuestas === 'object') {
+          ex.respuestas = Object.assign({}, ex.respuestas, localBackup.respuestas);
+          if (localBackup.tiempos && typeof localBackup.tiempos === 'object') {
+            ex.tiempos = Object.assign({}, ex.tiempos, localBackup.tiempos);
+          }
+          ex.dirty = true;
+          ex.dirtyVersion = 1;
+        }
 
         // Ubicar en la primera pregunta sin responder si está retomando
         let startIdx = 0;
@@ -1892,9 +2203,16 @@
         ex.questionEnteredAt = Date.now();
 
         document.body.classList.add('exam-locked');
+        $('view-exam').classList.remove('exam-frozen');
+        $('btnPrevQuestion').disabled = false;
+        $('btnNextQuestion').disabled = false;
+        $('btnFinishExam').disabled = false;
         $('examStudentLabel').textContent = state.student.nombre + ' (' + state.student.grupo + ')';
         $('examRadicadoLabel').textContent = ex.radicado;
         $('examWarnBanner').classList.add('hidden');
+        $('examTimeUpBanner').classList.add('hidden');
+        $('examTimeUpBanner').textContent = '';
+        setAutosaveStatus('saved');
         updateStrikesUi();
         updateTimerUi();
 
@@ -1903,27 +2221,66 @@
         startExamTimers();
         attachSecurityListeners();
 
-        // Caché temporal de recuperación de vista (nunca destino final)
-        saveTempViewCache();
-      }
-
-      function saveTempViewCache() {
-        try {
-          localStorage.setItem('poli_ped1_temp_cache', JSON.stringify({
-            radicado: state.exam.radicado,
-            cedula: state.student ? state.student.cedula : '',
-            updatedAt: Date.now()
-          }));
-        } catch (e) {}
+        // Copia local en localStorage (con seq)
+        saveLocalExamBackup();
+        if (ex.dirty) {
+          scheduleDirtyAutosave();
+        }
       }
 
       function clearExamTimers() {
         const ex = state.exam;
         if (ex.timerInterval) { clearInterval(ex.timerInterval); ex.timerInterval = null; }
-        if (ex.autosaveInterval) { clearInterval(ex.autosaveInterval); ex.autosaveInterval = null; }
+        if (ex.autosaveTimeout) { clearTimeout(ex.autosaveTimeout); ex.autosaveTimeout = null; }
+        if (ex.periodicAutosaveTimeout) { clearTimeout(ex.periodicAutosaveTimeout); ex.periodicAutosaveTimeout = null; }
+        if (ex.timeUpTimeout) { clearTimeout(ex.timeUpTimeout); ex.timeUpTimeout = null; }
         if (ex.envInterval) { clearInterval(ex.envInterval); ex.envInterval = null; }
         if (ex.wmInterval) { clearInterval(ex.wmInterval); ex.wmInterval = null; }
         if (ex.resizeObserver) { ex.resizeObserver.disconnect(); ex.resizeObserver = null; }
+        if (ex.autosaveAbortController) {
+          ex.autosaveAbortController.abort();
+          ex.autosaveAbortController = null;
+        }
+        ex.saveInFlight = false;
+      }
+
+      function scheduleDirtyAutosave() {
+        const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting || !ex.dirty) return;
+        if (ex.saveInFlight || ex.autosaveTimeout) return;
+        const now = Date.now();
+        const elapsedSinceLast = ex.lastSaveAt ? (now - ex.lastSaveAt) : AUTOSAVE_MIN_INTERVAL_MS;
+        const minWaitForRateLimit = Math.max(0, AUTOSAVE_MIN_INTERVAL_MS - elapsedSinceLast);
+        const delayMs = Math.max(AUTOSAVE_COALESCE_MS, minWaitForRateLimit);
+        ex.autosaveTimeout = setTimeout(function () {
+          ex.autosaveTimeout = null;
+          if (!ex.active || ex.frozen || ex.submitting || !ex.dirty || ex.saveInFlight) return;
+          flushCloudAutosave();
+        }, delayMs);
+      }
+
+      function schedulePeriodicAutosave() {
+        const ex = state.exam;
+        if (ex.periodicAutosaveTimeout) {
+          clearTimeout(ex.periodicAutosaveTimeout);
+          ex.periodicAutosaveTimeout = null;
+        }
+        if (!ex.active || ex.frozen || ex.submitting) return;
+        const span = AUTOSAVE_PERIODIC_MAX_MS - AUTOSAVE_PERIODIC_MIN_MS;
+        const delayMs = AUTOSAVE_PERIODIC_MIN_MS + Math.floor(Math.random() * (span + 1));
+        ex.periodicAutosaveTimeout = setTimeout(function () {
+          ex.periodicAutosaveTimeout = null;
+          if (!ex.active || ex.frozen || ex.submitting) return;
+          if (ex.dirty && !ex.saveInFlight) {
+            const sinceLast = ex.lastSaveAt ? (Date.now() - ex.lastSaveAt) : AUTOSAVE_MIN_INTERVAL_MS;
+            if (sinceLast >= AUTOSAVE_MIN_INTERVAL_MS) {
+              flushCloudAutosave();
+            } else {
+              scheduleDirtyAutosave();
+            }
+          }
+          schedulePeriodicAutosave();
+        }, delayMs);
       }
 
       function startExamTimers() {
@@ -1931,32 +2288,27 @@
 
         // Reloj regresivo (1s)
         ex.timerInterval = setInterval(function () {
-          if (!ex.active) return;
+          if (!ex.active || ex.frozen) return;
           ex.remainingSec = Math.max(0, ex.remainingSec - 1);
           updateTimerUi();
           if (ex.remainingSec <= 0) {
-            recordCurrentQuestionTime();
-            submitExamToServer('TIEMPO');
+            handleTimeUp();
           }
         }, 1000);
 
-        // Autoguardado periódico en la nube (cada 60s)
-        ex.autosaveInterval = setInterval(function () {
-          if (!ex.active || ex.submitting) return;
-          recordCurrentQuestionTime();
-          triggerCloudAutosave();
-        }, 60000);
+        // Autoguardado periódico aleatorio cada 45–75 s (solo si hay cambios)
+        schedulePeriodicAutosave();
 
         // Marca de agua forense dinámica cada 5s en Canvas
         ex.wmInterval = setInterval(function () {
-          if (!ex.active) return;
+          if (!ex.active || ex.frozen) return;
           requestAnimationFrame(drawCurrentQuestionCanvas);
         }, 5000);
 
         // Revalidación de monitor único y pantalla dividida cada 2s
         let splitTicks = 0;
         ex.envInterval = setInterval(async function () {
-          if (!ex.active || ex.submitting) return;
+          if (!ex.active || ex.frozen || ex.submitting) return;
           const mon = await detectExtendedMonitor();
           if (!mon.ok) {
             registerSecurityStrike('SEGUNDO_MONITOR', mon.detail);
@@ -2059,12 +2411,15 @@
 
       function selectOption(questionId, optId) {
         const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         ex.respuestas[questionId] = optId;
-        ex.answeredSinceSave++;
+        ex.dirty = true;
+        ex.dirtyVersion++;
         renderOptionsSelectionOnly(questionId);
-        // Autoguardado progresivo en la nube
         recordCurrentQuestionTime();
-        triggerCloudAutosave();
+        // Copia local inmediata; el envío a la nube se agrupa y limita a 1 cada 30 s
+        saveLocalExamBackup();
+        scheduleDirtyAutosave();
       }
 
       function renderOptionsSelectionOnly(questionId) {
@@ -2082,16 +2437,19 @@
       }
 
       $('btnPrevQuestion').addEventListener('click', function () {
+        const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         if (state.configPublic.navegacion_sin_retroceso) return;
-        if (state.exam.currentIndex > 0) {
+        if (ex.currentIndex > 0) {
           recordCurrentQuestionTime();
-          state.exam.currentIndex--;
+          ex.currentIndex--;
           renderCurrentQuestion();
         }
       });
 
       $('btnNextQuestion').addEventListener('click', function () {
         const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         const q = ex.questions[ex.currentIndex];
         if (!ex.respuestas[q.id]) {
           openModal(
@@ -2118,19 +2476,21 @@
 
       function advanceQuestion() {
         const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         recordCurrentQuestionTime();
+        saveLocalExamBackup();
         if (ex.currentIndex < ex.questions.length - 1) {
           ex.currentIndex++;
           renderCurrentQuestion();
-          if (ex.answeredSinceSave >= 3) {
-            ex.answeredSinceSave = 0;
-            triggerCloudAutosave();
+          if (ex.dirty) {
+            scheduleDirtyAutosave();
           }
         }
       }
 
       $('btnFinishExam').addEventListener('click', function () {
         const ex = state.exam;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         const answered = Object.keys(ex.respuestas).filter(function (k) { return !!ex.respuestas[k]; }).length;
         const total = ex.questions.length;
         openModal(
@@ -2274,38 +2634,122 @@
         );
       }
 
-      async function triggerCloudAutosave() {
+      async function flushCloudAutosave() {
         const ex = state.exam;
-        if (!ex.active || ex.submitting) return;
-        const stEl = $('examAutosaveStatus');
-        stEl.textContent = 'Guardando en nube...';
-        try {
-          const res = await apiPost('save_progress', {
+        if (!ex.active || ex.frozen || ex.submitting || !ex.dirty || ex.saveInFlight) return;
+
+        if (ex.autosaveTimeout) {
+          clearTimeout(ex.autosaveTimeout);
+          ex.autosaveTimeout = null;
+        }
+
+        ex.saveInFlight = true;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        ex.autosaveAbortController = controller;
+
+        if (!ex.autosaveOffline) {
+          setAutosaveStatus('saving');
+        }
+
+        let sentVersion = ex.dirtyVersion;
+
+        const buildPayload = function () {
+          recordCurrentQuestionTime();
+          sentVersion = ex.dirtyVersion;
+          const seqToSend = ex.nextSeq;
+          ex.nextSeq = seqToSend + 1;
+          ex.lastSeq = seqToSend;
+          saveLocalExamBackup();
+          return {
             cedula: state.student.cedula,
             radicado: ex.radicado,
-            respuestas: ex.respuestas,
-            tiempos: ex.tiempos,
+            respuestas: Object.assign({}, ex.respuestas),
+            tiempos: Object.assign({}, ex.tiempos),
             strikes: ex.strikes,
-            incidentes: ex.incidentes,
+            incidentes: ex.incidentes.slice(),
+            seq: seqToSend,
             clientTimeMs: Date.now()
+          };
+        };
+
+        try {
+          const res = await apiPost('save_progress', buildPayload, {
+            signal: controller ? controller.signal : null,
+            maxDurationMs: Infinity,
+            onRetry: function (info) {
+              if (!ex.active || ex.frozen || ex.submitting) return;
+              if (info.reason === 'SERVER_BUSY') {
+                ex.autosaveOffline = false;
+                setAutosaveStatus('saving');
+              } else {
+                ex.autosaveOffline = true;
+                setAutosaveStatus('offline');
+              }
+            }
           });
+
+          if (!ex.active || ex.frozen || ex.submitting) return;
+
           if (res && res.ok) {
+            ex.autosaveOffline = false;
+            ex.lastSaveAt = Date.now();
+            if (typeof res.seq === 'number' && Number.isSafeInteger(res.seq) && res.seq >= 0) {
+              ex.lastSeq = Math.max(ex.lastSeq, res.seq);
+              ex.nextSeq = Math.max(ex.nextSeq, res.seq + 1);
+            }
             if (typeof res.remainingSec === 'number') {
               ex.remainingSec = res.remainingSec;
               updateTimerUi();
             }
-            stEl.textContent = 'Guardado en nube (' + new Date().toTimeString().slice(0, 8) + ')';
+            if (ex.dirtyVersion === sentVersion) {
+              ex.dirty = false;
+            }
+            saveLocalExamBackup();
+            setAutosaveStatus('saved');
           } else if (res && res.code === 'ALREADY_COMPLETED' && res.receipt) {
             finishExamCleanup();
             renderReceipt(res.receipt);
             showView('view-receipt');
           } else {
-            stEl.textContent = 'Pendiente de sincronización...';
+            // Error de negocio (incluye INVALID_PAYLOAD): no reintentar y conservar copia local
+            if (res && res.code !== 'INVALID_PAYLOAD') {
+              console.error('Error de negocio en save_progress:', res);
+            }
+            if (ex.dirtyVersion === sentVersion) {
+              ex.dirty = false;
+            }
+            saveLocalExamBackup();
           }
-        } catch (e) {
-          stEl.textContent = 'Sin conexión temporal (reintentando)...';
+        } catch (err) {
+          if (err && err.cancelled) return;
+          if (!ex.active || ex.frozen || ex.submitting) return;
+          ex.autosaveOffline = true;
+          setAutosaveStatus('offline');
+        } finally {
+          if (ex.autosaveAbortController === controller) {
+            ex.autosaveAbortController = null;
+          }
+          ex.saveInFlight = false;
+          if (ex.active && !ex.frozen && !ex.submitting && ex.dirty) {
+            scheduleDirtyAutosave();
+          }
         }
       }
+
+      window.addEventListener('offline', function () {
+        const ex = state.exam;
+        if (ex.active && !ex.frozen && !ex.submitting) {
+          ex.autosaveOffline = true;
+          setAutosaveStatus('offline');
+        }
+      });
+
+      window.addEventListener('online', function () {
+        const ex = state.exam;
+        if (ex.active && !ex.frozen && !ex.submitting && ex.dirty && !ex.saveInFlight) {
+          scheduleDirtyAutosave();
+        }
+      });
 
       /* =====================================================================
        * SEGURIDAD ACTIVA DURANTE EL EXAMEN (STRIKES Y BLOQUEOS)
@@ -2353,7 +2797,7 @@
 
       function registerSecurityStrike(tipo, detalle) {
         const ex = state.exam;
-        if (!ex.active || ex.submitting) return;
+        if (!ex.active || ex.frozen || ex.submitting) return;
         // Evitar doble conteo simultáneo de blur + visibilitychange (ventana de 2.5s)
         const now = Date.now();
         if (now - ex.lastStrikeAt < 2500) return;
@@ -2367,13 +2811,16 @@
           detalle: detalle,
           pregunta: (ex.questions[ex.currentIndex] && ex.questions[ex.currentIndex].id) || ''
         });
+        ex.dirty = true;
+        ex.dirtyVersion++;
         updateStrikesUi();
-        triggerCloudAutosave();
+        saveLocalExamBackup();
 
         if (ex.strikes >= maxS) {
           recordCurrentQuestionTime();
           submitExamToServer('CIERRE_FORZADO_SEGURIDAD');
         } else {
+          scheduleDirtyAutosave();
           openModal(
             'Alerta de Seguridad (' + ex.strikes + ' de ' + maxS + ')',
             '<div class="alert alert-danger"><strong>Infracción registrada:</strong> ' + escapeHtml(detalle) + '</div>' +
@@ -2384,52 +2831,108 @@
       }
 
       /* =====================================================================
-       * 4. ENTREGA AL SERVIDOR CON 3 REINTENTOS + PLAN B EXTREMO (SHA-256)
+       * 4. CIERRE POR TIEMPO + ENTREGA CON REINTENTOS (~90 s) + PLAN B (SHA-256)
        * ===================================================================== */
-      async function submitExamToServer(motivo) {
+      function handleTimeUp() {
+        const ex = state.exam;
+        if (ex.frozen || ex.submitting) return;
+        ex.frozen = true;
+        ex.active = false;
+        clearExamTimers();
+        closeModal();
+        recordCurrentQuestionTime();
+        saveLocalExamBackup();
+
+        const frozenSnapshot = {
+          respuestas: Object.assign({}, ex.respuestas),
+          tiempos: Object.assign({}, ex.tiempos),
+          strikes: ex.strikes,
+          incidentes: ex.incidentes.slice()
+        };
+
+        // Congelar interfaz con aviso claro
+        $('view-exam').classList.add('exam-frozen');
+        $('btnPrevQuestion').disabled = true;
+        $('btnNextQuestion').disabled = true;
+        $('btnFinishExam').disabled = true;
+        $('examOptionsContainer').querySelectorAll('.option-card').forEach(function (card) {
+          card.setAttribute('aria-disabled', 'true');
+        });
+        const banner = $('examTimeUpBanner');
+        banner.textContent = 'Tiempo agotado. Tus respuestas quedaron congeladas y el examen se enviará automáticamente en unos segundos. No cierres esta ventana.';
+        banner.classList.remove('hidden');
+
+        // Espera aleatoria entre 0 y 20 s para evitar picos simultáneos de entrega
+        const delayMs = Math.floor(Math.random() * (TIMEUP_JITTER_MAX_MS + 1));
+        ex.timeUpTimeout = setTimeout(function () {
+          ex.timeUpTimeout = null;
+          submitExamToServer('TIEMPO', frozenSnapshot);
+        }, delayMs);
+      }
+
+      async function submitExamToServer(motivo, frozenSnapshot) {
         const ex = state.exam;
         if (ex.submitting) return;
         ex.submitting = true;
+        ex.frozen = true;
         clearExamTimers();
+
+        const btnRetry = $('btnRetrySubmit');
+        if (btnRetry) btnRetry.disabled = true;
+
+        const base = frozenSnapshot || {
+          respuestas: Object.assign({}, ex.respuestas),
+          tiempos: Object.assign({}, ex.tiempos),
+          strikes: ex.strikes,
+          incidentes: ex.incidentes.slice()
+        };
 
         const payload = {
           cedula: state.student.cedula,
           radicado: ex.radicado,
-          respuestas: ex.respuestas,
-          tiempos: ex.tiempos,
-          strikes: ex.strikes,
-          incidentes: ex.incidentes,
+          respuestas: base.respuestas,
+          tiempos: base.tiempos,
+          strikes: base.strikes,
+          incidentes: base.incidentes,
           motivo: motivo || 'NORMAL',
           clientTimeMs: Date.now(),
           diagnostico: state.diagnostico
         };
 
+        ex.lastSubmitPayload = payload;
         showToast('Enviando examen oficial a Google Sheets...');
-        const delays = [1500, 3000, 5000];
-        let lastErr = null;
 
-        for (let attempt = 0; attempt < 3; attempt++) {
-          try {
-            const res = await apiPost('submit_exam', payload);
-            if (res && res.ok && res.receipt) {
-              finishExamCleanup();
-              renderReceipt(res.receipt);
-              showView('view-receipt');
-              return;
+        let lastErr = null;
+        try {
+          const res = await apiPost('submit_exam', payload, {
+            maxDurationMs: SUBMIT_RETRY_MAX_MS,
+            onRetry: function () {
+              showToast('Servidor ocupado o sin conexión. Reintentando envío a la nube...', 'warn');
             }
-            throw new Error((res && (res.error || res.message)) || 'El servidor no confirmó { ok: true }.');
-          } catch (err) {
-            lastErr = err;
-            if (attempt < 2) {
-              showToast('Reintento ' + (attempt + 2) + ' de 3 de envío a la nube...', 'warn');
-              await new Promise(function (r) { setTimeout(r, delays[attempt]); });
-            }
+          });
+
+          if (res && res.ok && res.receipt) {
+            finishExamCleanup();
+            renderReceipt(res.receipt);
+            showView('view-receipt');
+            return;
           }
+
+          if (res && res.code === 'ALREADY_COMPLETED' && res.receipt) {
+            finishExamCleanup();
+            renderReceipt(res.receipt);
+            showView('view-receipt');
+            return;
+          }
+
+          lastErr = new Error((res && (res.error || res.message)) || 'El servidor no confirmó { ok: true }.');
+        } catch (err) {
+          lastErr = err;
         }
 
         // Plan B extremo: pantalla ÁMBAR (nunca verde) + Código Firmado SHA-256
         ex.submitting = false;
-        ex.lastSubmitPayload = payload;
+        if (btnRetry) btnRetry.disabled = false;
         const signedCode = await buildSignedOfflineCode(payload);
         $('offlineCodeBox').textContent = signedCode;
         showView('view-offline-fallback');
@@ -2438,7 +2941,13 @@
 
       $('btnRetrySubmit').addEventListener('click', function () {
         if (state.exam.lastSubmitPayload) {
-          submitExamToServer(state.exam.lastSubmitPayload.motivo);
+          const p = state.exam.lastSubmitPayload;
+          submitExamToServer(p.motivo, {
+            respuestas: p.respuestas,
+            tiempos: p.tiempos,
+            strikes: p.strikes,
+            incidentes: p.incidentes
+          });
         }
       });
 
@@ -2448,9 +2957,12 @@
 
       function finishExamCleanup() {
         state.exam.active = false;
+        state.exam.frozen = false;
         state.exam.submitting = false;
         clearExamTimers();
+        clearLocalExamBackup();
         document.body.classList.remove('exam-locked');
+        $('view-exam').classList.remove('exam-frozen');
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(function () {});

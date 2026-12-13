@@ -1,6 +1,16 @@
 import { expect, test } from './fixtures.mjs';
 import { cedulaPresencial, cedulaVirtual, pinFicticio, radicado } from './backend-simulado.mjs';
 
+test.beforeEach(async ({ page }) => {
+  // Evita falsas alertas de pantalla dividida cuando el reloj simulado avanza varios segundos.
+  await page.addInitScript(() => {
+    Object.defineProperty(window.screen, 'availWidth', {
+      configurable: true,
+      get: () => window.innerWidth,
+    });
+  });
+});
+
 async function abrirIngreso(pagina) {
   await pagina.goto('/');
   await expect(pagina.locator('#loginServerBadge')).toContainText('Servidor en línea');
@@ -47,9 +57,18 @@ async function verificarRespaldo(pagina) {
   expect(JSON.parse(Buffer.from(datos, 'base64').toString('utf8'))).toMatchObject({
     cedula: cedulaVirtual,
     radicado,
-    respuestas: { P1: 'A', P2: 'A' },
+    respuestas: { P1: 'opt_1', P2: 'opt_1' },
     motivo: 'NORMAL',
   });
+}
+
+async function avanzarRelojEnPasos(pagina, totalMs, pasoMs = 1000) {
+  let restante = totalMs;
+  while (restante > 0) {
+    const salto = Math.min(pasoMs, restante);
+    await pagina.clock.runFor(salto);
+    restante -= salto;
+  }
 }
 
 test('Al cargar consulta el servidor y muestra que está en línea', async ({ page, backend }) => {
@@ -65,7 +84,7 @@ test('El estudiante virtual pasa los pasos previos e inicia sin PIN', async ({ p
   await iniciar(page);
   await expect(page.locator('#examProgressBadge')).toHaveText('Pregunta 1 de 2');
   await expect(page.locator('#examOptionsContainer').getByRole('radio')).toHaveText([
-    'Triángulo', 'Cuadrado',
+    'Triángulo', 'Cuadrado', 'Pentágono', 'Hexágono',
   ]);
   expect(backend.peticionesDe('verify_pin')).toHaveLength(0);
   expect(backend.peticionesDe('start_exam')[0].payload).toMatchObject({ cedula: cedulaVirtual, pin: '' });
@@ -91,49 +110,59 @@ test('El estudiante presencial ve el error de PIN y puede continuar con el corre
   });
 });
 
-test('Cada clic en una opción envía la respuesta seleccionada', async ({ page, backend }) => {
+test('Los clics en opciones marcan cambios locales y envían un guardado agrupado', async ({ page, backend }) => {
+  await page.clock.install();
   await ingresar(page);
   await iniciar(page);
   const guardados = () => backend.peticionesDe('save_progress');
 
-  for (const [indice, opcion] of ['Triángulo', 'Cuadrado'].entries()) {
-    const radio = page.getByRole('radio', { name: opcion });
-    await radio.click();
-    await expect(radio).toHaveAttribute('aria-checked', 'true');
-    await expect.poll(() => guardados().length).toBe(indice + 1);
-    expect(guardados()[indice].payload).toMatchObject({
-      cedula: cedulaVirtual,
-      radicado,
-      respuestas: { P1: indice === 0 ? 'A' : 'B' },
-    });
-  }
+  const radio1 = page.getByRole('radio', { name: 'Triángulo' });
+  await radio1.click();
+  await expect(radio1).toHaveAttribute('aria-checked', 'true');
+  expect(guardados()).toHaveLength(0);
+
+  const radio2 = page.getByRole('radio', { name: 'Cuadrado' });
+  await radio2.click();
+  await expect(radio2).toHaveAttribute('aria-checked', 'true');
+  expect(guardados()).toHaveLength(0);
+
+  await page.clock.runFor(10_000);
+  await expect.poll(() => guardados().length).toBe(1);
+  expect(guardados()[0].payload).toMatchObject({
+    cedula: cedulaVirtual,
+    radicado,
+    respuestas: { P1: 'opt_2' },
+    seq: 1,
+  });
 });
 
-test('Avanzar después de tres clics en una misma pregunta genera otro guardado', async ({ page, backend }) => {
-  // HALLAZGO: el umbral para guardar al avanzar cuenta clics, aunque sean sobre la misma opción.
+test('Tres clics en una pregunta y avanzar no generan guardados repetidos', async ({ page, backend }) => {
+  await page.clock.install();
   await ingresar(page);
   await iniciar(page);
   const opcion = page.getByRole('radio', { name: 'Triángulo' });
   for (let clic = 1; clic <= 3; clic++) {
     await opcion.click();
-    await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(clic);
   }
   await page.locator('#btnNextQuestion').click();
-  await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(4);
-  expect(backend.peticionesDe('save_progress')[3].payload.respuestas).toEqual({ P1: 'A' });
+  await expect(page.locator('#examProgressBadge')).toHaveText('Pregunta 2 de 2');
+  expect(backend.peticionesDe('save_progress')).toHaveLength(0);
+
+  await page.clock.runFor(10_000);
+  await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(1);
+  expect(backend.peticionesDe('save_progress')[0].payload.respuestas).toEqual({ P1: 'opt_1' });
+
+  await page.clock.runFor(25_000);
+  expect(backend.peticionesDe('save_progress')).toHaveLength(1);
 });
 
-test('Guarda el progreso a los 60 segundos sin seleccionar opciones', async ({ page, backend }) => {
+test('Sin cambios no envía autoguardado periódico', async ({ page, backend }) => {
   await page.clock.install();
   await ingresar(page);
   await iniciar(page);
   expect(backend.peticionesDe('save_progress')).toHaveLength(0);
-  await page.clock.fastForward(60_000);
-  await expect.poll(() => backend.peticionesDe('save_progress').length).toBe(1);
-  expect(backend.peticionesDe('save_progress')[0].payload).toMatchObject({
-    radicado, respuestas: {}, tiempos: { P1: expect.any(Number) },
-  });
-  await expect(page.locator('#examAutosaveStatus')).toContainText('Guardado en nube');
+  await avanzarRelojEnPasos(page, 180_000, 15_000);
+  expect(backend.peticionesDe('save_progress')).toHaveLength(0);
 });
 
 test('La entrega normal muestra un recibo con el radicado', async ({ page, backend }) => {
@@ -142,31 +171,42 @@ test('La entrega normal muestra un recibo con el radicado', async ({ page, backe
   await verificarRecibo(page);
   expect(backend.peticionesDe('submit_exam')).toHaveLength(1);
   expect(backend.peticionesDe('submit_exam')[0].payload).toMatchObject({
-    cedula: cedulaVirtual, radicado, respuestas: { P1: 'A', P2: 'A' }, motivo: 'NORMAL',
+    cedula: cedulaVirtual, radicado, respuestas: { P1: 'opt_1', P2: 'opt_1' }, motivo: 'NORMAL',
   });
 });
 
-const ocupado = { json: { ok: false, code: 'SERVER_BUSY', error: 'Servidor ocupado' } };
+const ocupado = { json: { ok: false, code: 'SERVER_BUSY', retryAfterMs: 2000, error: 'Servidor ocupado' } };
 const redCaida = { redCaida: true };
 
-for (const { titulo, pasos, hayRecibo } of [
-  { titulo: 'Dos respuestas SERVER_BUSY seguidas de éxito muestran el recibo', pasos: [ocupado, ocupado], hayRecibo: true },
-  { titulo: 'Tres respuestas SERVER_BUSY muestran la pantalla ámbar', pasos: [ocupado, ocupado, ocupado], hayRecibo: false },
-  { titulo: 'Tres abortos de red muestran la pantalla ámbar', pasos: [redCaida, redCaida, redCaida], hayRecibo: false },
+test('Dos respuestas SERVER_BUSY seguidas de éxito muestran el recibo', async ({ page, backend }) => {
+  await page.clock.install();
+  backend.configurar('submit_exam', ocupado, ocupado);
+  await prepararEntrega(page);
+  await confirmarEntrega(page);
+
+  await expect.poll(() => backend.peticionesDe('submit_exam').length).toBe(1);
+  await avanzarRelojEnPasos(page, 10_000, 1000);
+  await verificarRecibo(page);
+  expect(backend.peticionesDe('submit_exam')).toHaveLength(3);
+});
+
+for (const { titulo, pasoFallo } of [
+  { titulo: 'Fallo continuo SERVER_BUSY muestra la pantalla ámbar solo después de unos 90 segundos', pasoFallo: ocupado },
+  { titulo: 'Abortos continuos de red muestran la pantalla ámbar solo después de unos 90 segundos', pasoFallo: redCaida },
 ]) {
   test(titulo, async ({ page, backend }) => {
-    backend.configurar('submit_exam', ...pasos);
+    await page.clock.install();
+    backend.configurarSiempre('submit_exam', pasoFallo);
     await prepararEntrega(page);
     await confirmarEntrega(page);
 
-    await expect(page.getByText('Reintento 2 de 3 de envío a la nube...')).toBeVisible();
-    expect(backend.peticionesDe('submit_exam')).toHaveLength(1);
-    await expect(page.getByText('Reintento 3 de 3 de envío a la nube...')).toBeVisible();
-    expect(backend.peticionesDe('submit_exam')).toHaveLength(2);
+    await expect.poll(() => backend.peticionesDe('submit_exam').length).toBe(1);
+    await avanzarRelojEnPasos(page, 85_000, 5000);
+    await expect(page.locator('#view-offline-fallback')).toBeHidden();
 
-    if (hayRecibo) await verificarRecibo(page);
-    else await verificarRespaldo(page);
-    expect(backend.peticionesDe('submit_exam')).toHaveLength(3);
+    await avanzarRelojEnPasos(page, 15_000, 2000);
+    await verificarRespaldo(page);
+    expect(backend.peticionesDe('submit_exam').length).toBeGreaterThanOrEqual(4);
   });
 }
 
@@ -192,11 +232,12 @@ test('Un intento IN_PROGRESS retoma la primera pregunta sin responder', async ({
       ok: true,
       radicado,
       resumed: true,
+      seq: 2,
       remainingSec: 420,
-      respuestas: { P1: 'B' },
+      respuestas: { P1: 'opt_2' },
       questions: [
-        { id: 'P1', enunciado: '¿Qué figura tiene cuatro lados?', opciones: [{ id: 'B', texto: 'Cuadrado' }] },
-        { id: 'P2', enunciado: '¿Qué figura no tiene vértices?', opciones: [{ id: 'A', texto: 'Círculo' }] },
+        { id: 'P1', enunciado: '¿Qué figura tiene cuatro lados?', opciones: [{ id: 'opt_2', texto: 'Cuadrado' }] },
+        { id: 'P2', enunciado: '¿Qué figura no tiene vértices?', opciones: [{ id: 'opt_1', texto: 'Círculo' }] },
       ],
     },
   });

@@ -6206,32 +6206,66 @@
         const tbody = $('bulkPreviewBody');
         tbody.innerHTML = '';
 
+        // Mismas reglas que el servidor: se rechaza un ID que ya existe en el banco o
+        // se repite en el lote y, en filas sin ID, un enunciado que ya existe (en el
+        // banco o en una fila aceptada antes). El servidor vuelve a comprobarlo.
+        const normalizarEnunciado = function (texto) {
+          return String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+        };
+        const idsUsados = new Set();
+        const enunciadosUsados = new Set();
+        (state.teacherData.bank || []).forEach(function (b) {
+          const idBanco = String((b && b.id) || '').trim();
+          if (idBanco) idsUsados.add(idBanco);
+          const enunciadoBanco = normalizarEnunciado(b && b.enunciado);
+          if (enunciadoBanco) enunciadosUsados.add(enunciadoBanco);
+        });
+        const idsDelBanco = new Set(idsUsados);
+        const motivoRepetida = function (q) {
+          const idPropio = String((q && q.id) || '').trim();
+          const enunciadoNormal = normalizarEnunciado(q && q.enunciado);
+          if (idPropio && idsUsados.has(idPropio)) {
+            return 'El ID ' + idPropio + (idsDelBanco.has(idPropio) ? ' ya existe en el banco.' : ' se repite en esta importación.');
+          }
+          if (!idPropio && enunciadosUsados.has(enunciadoNormal)) return 'Ya existe una pregunta con el mismo enunciado.';
+          if (idPropio) idsUsados.add(idPropio);
+          enunciadosUsados.add(enunciadoNormal);
+          return '';
+        };
+        let repetidasCount = 0;
+
         items.forEach(function (q, i) {
           const errs = validateBulkQuestionRow(q);
-          const isOk = errs.length === 0;
+          const repetida = errs.length === 0 ? motivoRepetida(q) : '';
+          if (repetida) repetidasCount++;
+          const isOk = errs.length === 0 && !repetida;
           if (isOk) validList.push(q);
           const tipo = (q && q.tipo) ? String(q.tipo).toUpperCase() : 'UNICA';
           const pts = (q && q.puntos != null && q.puntos !== '') ? q.puntos : 1;
+          const estado = isOk ? 'Válida' : (repetida ? 'Rechazada' : 'Error');
 
           const tr = document.createElement('tr');
           tr.innerHTML =
             '<td>' + (i + 1) + '</td>' +
-            '<td><span class="badge ' + (isOk ? 'badge-ok' : 'badge-danger') + '">' + (isOk ? 'Válida' : 'Error') + '</span></td>' +
+            '<td><span class="badge ' + (isOk ? 'badge-ok' : 'badge-danger') + '">' + estado + '</span></td>' +
             '<td><span class="badge badge-primary">' + escapeHtml(tipo) + '</span></td>' +
             '<td>' + escapeHtml((q && q.unidad) || 'U3') + '</td>' +
             '<td>' + escapeHtml(String((q && q.enunciado) || '').slice(0, 90)) + '</td>' +
             '<td>' + escapeHtml(pts) + '</td>' +
-            '<td style="color:var(--danger);">' + escapeHtml(errs.join('; ')) + '</td>';
+            '<td style="color:var(--danger);">' + escapeHtml(repetida || errs.join('; ')) + '</td>';
           tbody.appendChild(tr);
         });
 
         state.teacherData.bulkIsJson = isJson;
         // En JSON enviamos todas las filas al servidor para que valide y devuelva el informe oficial de rechazadas.
         state.teacherData.bulkParsed = isJson ? items : validList;
-        const invalidCount = items.length - validList.length;
+        const invalidCount = items.length - validList.length - repetidasCount;
+        const repetidasTexto = repetidasCount > 0 ? ' y ' + repetidasCount + ' repetidas' : '';
         $('bulkValidationSummary').textContent = isJson
-          ? ('Analizadas ' + items.length + ' filas JSON: ' + validList.length + ' válidas y ' + invalidCount + ' con errores. El servidor validará cada fila y reportará las rechazadas.')
-          : ('Analizadas ' + items.length + ' filas CSV: ' + validList.length + ' válidas listas para importar, ' + invalidCount + ' con errores (se omitirán).');
+          ? ('Analizadas ' + items.length + ' filas JSON: ' + validList.length + ' válidas' +
+            (repetidasCount > 0 ? ', ' + invalidCount + ' con errores' + repetidasTexto : ' y ' + invalidCount + ' con errores') +
+            '. El servidor validará cada fila y reportará las rechazadas.')
+          : ('Analizadas ' + items.length + ' filas CSV: ' + validList.length + ' válidas listas para importar, ' + invalidCount + ' con errores' + repetidasTexto + ' (se omitirán).');
         $('btnConfirmBulkImport').disabled = state.teacherData.bulkParsed.length === 0;
         $('bulkPreviewArea').classList.remove('hidden');
       }

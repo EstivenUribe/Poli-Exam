@@ -355,19 +355,19 @@
       padding: 15px 18px;
       border: 2px solid var(--border-light);
       border-radius: 10px;
-      background: #FFFFFF;
+      background-color: #FFFFFF;
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
       font-size: 16px;
       line-height: 1.5;
     }
     .option-card:hover {
       border-color: var(--secondary);
-      background: #F8FAFC;
+      background-color: #F8FAFC;
     }
     .option-card.selected {
       border-color: var(--primary);
-      background: #ECFDF5;
+      background-color: #ECFDF5;
     }
     .option-radio {
       width: 22px;
@@ -429,7 +429,7 @@
       padding: 12px 16px;
       border: 1.5px solid var(--border-light);
       border-radius: 10px;
-      background: #FFFFFF;
+      background-color: #FFFFFF;
     }
     .match-left {
       font-weight: 600;
@@ -455,12 +455,12 @@
       padding: 12px 14px;
       border: 2px solid var(--border-light);
       border-radius: 10px;
-      background: #FFFFFF;
-      transition: border-color 0.15s, background 0.15s;
+      background-color: #FFFFFF;
+      transition: border-color 0.15s, background-color 0.15s;
     }
     .order-item[draggable="true"] { cursor: grab; }
     .order-item.dragging { opacity: 0.55; border-style: dashed; border-color: var(--primary); }
-    .order-item.drag-over { border-color: var(--primary); background: #ECFDF5; }
+    .order-item.drag-over { border-color: var(--primary); background-color: #ECFDF5; }
     .order-pos {
       width: 28px;
       height: 28px;
@@ -598,6 +598,40 @@
       padding: 14px;
       background: #F8FAFC;
       margin-top: 12px;
+    }
+
+    /* Marca de agua forense en mosaico sobre respuestas (examen y vista previa) */
+    #view-exam .option-card,
+    #view-exam .match-row,
+    #view-exam .order-item,
+    #view-exam .exam-text-field,
+    .preview-student-box .option-card,
+    .preview-student-box .match-row,
+    .preview-student-box .order-item,
+    .preview-student-box .exam-text-field {
+      background-image: var(--wm-tile-image, none);
+      background-repeat: repeat;
+      background-size: var(--wm-tile-size, 320px 152px);
+      background-position: center;
+    }
+    #view-exam .exam-text-field,
+    .preview-student-box .exam-text-field {
+      background-color: #FFFFFF;
+    }
+    #view-exam .exam-text-field:disabled,
+    .preview-student-box .exam-text-field:disabled {
+      background-color: #F8FAFC;
+      background-image: var(--wm-tile-image, none);
+      color: var(--text);
+    }
+    #view-exam .match-select,
+    .preview-student-box .match-select {
+      background-color: transparent;
+    }
+    #view-exam .match-select option,
+    .preview-student-box .match-select option {
+      background-color: #FFFFFF;
+      color: var(--text);
     }
 
     .exam-frozen .option-card,
@@ -1646,6 +1680,31 @@
       // Lo que se escribe en el campo de cédula se envía a 'check_access' y solo
       // el servidor (Code.gs) decide si es el código docente.
 
+      /* Configuración de la marca de agua forense en el área de la pregunta */
+      const MARCA_AGUA = Object.freeze({
+        colorHex: '#0F172A',
+        colorRgb: Object.freeze([15, 23, 42]),
+        opacidad: 0.14,
+        tamanoPx: 13,
+        peso: 700,
+        anguloGrados: -20,
+        baldosaAnchoPx: 320,
+        baldosaAltoPx: 152,
+        intervaloMs: 5000,
+        zonaHoraria: 'America/Bogota'
+      });
+      window.MARCA_AGUA = MARCA_AGUA;
+
+      const BOGOTA_TIME_FORMATTER = (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function')
+        ? new Intl.DateTimeFormat('es-CO', {
+            timeZone: MARCA_AGUA.zonaHoraria,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hourCycle: 'h23'
+          })
+        : null;
+
       /* =====================================================================
        * ESTADO DE LA APLICACIÓN
        * ===================================================================== */
@@ -1659,7 +1718,7 @@
         pendingCedula: '',
         pendingPin: '',
         student: null,
-        configPublic: { strikes_maximos: 3, navegacion_sin_retroceso: true },
+        configPublic: { strikes_maximos: 3, navegacion_sin_retroceso: true, marca_agua: true },
         diagnostico: { netOk: false, latencyMs: 0, monitorOk: false, monitorDetail: '' },
         exam: {
           active: false,
@@ -2577,11 +2636,11 @@
         // Autoguardado periódico aleatorio cada 45–75 s (solo si hay cambios)
         schedulePeriodicAutosave();
 
-        // Marca de agua forense dinámica cada 5s en Canvas
+        // Marca de agua forense dinámica cada 5s en Canvas y área de respuestas
         ex.wmInterval = setInterval(function () {
           if (!ex.active || ex.frozen) return;
-          requestAnimationFrame(drawCurrentQuestionCanvas);
-        }, 5000);
+          refreshExamWatermark(true);
+        }, MARCA_AGUA.intervaloMs);
 
         // Revalidación de monitor único y pantalla dividida cada 2s
         let splitTicks = 0;
@@ -2610,7 +2669,11 @@
         // ResizeObserver para redibujar el canvas sin recortes
         if (typeof ResizeObserver !== 'undefined') {
           ex.resizeObserver = new ResizeObserver(function () {
-            if (ex.active) requestAnimationFrame(drawCurrentQuestionCanvas);
+            if (ex.active) {
+              requestAnimationFrame(function () {
+                if (ex.active) drawCurrentQuestionCanvas();
+              });
+            }
           });
           ex.resizeObserver.observe($('examCanvasWrap'));
         }
@@ -2973,8 +3036,11 @@
         $('btnNextQuestion').classList.toggle('hidden', isLast);
         $('btnFinishExam').classList.toggle('hidden', !isLast);
 
-        // Renderizar enunciado en Canvas HiDPI
-        requestAnimationFrame(drawCurrentQuestionCanvas);
+        // Actualizar marca de agua y renderizar enunciado en Canvas HiDPI
+        const wmState = refreshExamWatermark(false);
+        requestAnimationFrame(function () {
+          drawCurrentQuestionCanvas(wmState.tile, wmState.wmData);
+        });
 
         // Renderizar componente según el tipo de pregunta
         const cont = $('examOptionsContainer');
@@ -3544,12 +3610,147 @@
         );
       });
 
+      function formatBogotaTime(ms) {
+        const d = new Date(ms);
+        if (BOGOTA_TIME_FORMATTER) {
+          const parts = BOGOTA_TIME_FORMATTER.formatToParts(d);
+          let hh = '00';
+          let mm = '00';
+          let ss = '00';
+          for (let i = 0; i < parts.length; i++) {
+            if (parts[i].type === 'hour') hh = parts[i].value === '24' ? '00' : parts[i].value;
+            else if (parts[i].type === 'minute') mm = parts[i].value;
+            else if (parts[i].type === 'second') ss = parts[i].value;
+          }
+          return hh + ':' + mm + ':' + ss;
+        }
+        const bog = new Date(ms - 5 * 3600 * 1000);
+        return String(bog.getUTCHours()).padStart(2, '0') + ':' +
+          String(bog.getUTCMinutes()).padStart(2, '0') + ':' +
+          String(bog.getUTCSeconds()).padStart(2, '0');
+      }
+
+      function maskCedulaLast4(cedula) {
+        const raw = String(cedula || '').trim();
+        const digits = raw.replace(/\D/g, '');
+        const base = digits || raw;
+        const last4 = base.length > 4 ? base.slice(-4) : base;
+        return 'C.C. \u2026' + last4;
+      }
+
+      function buildWatermarkData(studentObj, radicado) {
+        const hora = formatBogotaTime(Date.now() + state.serverOffsetMs);
+        if (!studentObj) {
+          return {
+            hora: hora,
+            lines: ['VISTA PREVIA DOCENTE', hora],
+            footerText: 'VISTA PREVIA DOCENTE | ' + hora
+          };
+        }
+        const nombre = String(studentObj.nombre || '').trim() || 'Estudiante';
+        const cedulaMasc = maskCedulaLast4(studentObj.cedula);
+        const rad = String(radicado || '').trim();
+        const lines = rad
+          ? [nombre, rad, cedulaMasc + ' · ' + hora]
+          : [nombre, cedulaMasc + ' · ' + hora];
+        const footerText = rad
+          ? (nombre + ' | ' + cedulaMasc + ' | ' + rad + ' | ' + hora)
+          : (nombre + ' | ' + cedulaMasc + ' | ' + hora);
+        return {
+          hora: hora,
+          lines: lines,
+          footerText: footerText
+        };
+      }
+
+      function createWatermarkTile(wmData, dpr) {
+        const scale = Math.max(dpr || 1, 2);
+        const width = MARCA_AGUA.baldosaAnchoPx;
+        const height = MARCA_AGUA.baldosaAltoPx;
+        const tileCanvas = document.createElement('canvas');
+        tileCanvas.width = Math.round(width * scale);
+        tileCanvas.height = Math.round(height * scale);
+
+        const tctx = tileCanvas.getContext('2d');
+        tctx.setTransform(scale, 0, 0, scale, 0, 0);
+        tctx.clearRect(0, 0, width, height);
+
+        const lines = (wmData && Array.isArray(wmData.lines) && wmData.lines.length)
+          ? wmData.lines
+          : ['VISTA PREVIA DOCENTE'];
+        const lineHeight = Math.round(MARCA_AGUA.tamanoPx * 1.28);
+        const maxLineWidth = Math.min(290, width - 28);
+        const startY = -((lines.length - 1) * lineHeight) / 2;
+
+        tctx.save();
+        tctx.translate(width / 2, height / 2);
+        tctx.rotate((MARCA_AGUA.anguloGrados * Math.PI) / 180);
+        tctx.font = MARCA_AGUA.peso + ' ' + MARCA_AGUA.tamanoPx + 'px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+        tctx.fillStyle = 'rgba(' + MARCA_AGUA.colorRgb.join(', ') + ', ' + MARCA_AGUA.opacidad + ')';
+        tctx.textAlign = 'center';
+        tctx.textBaseline = 'middle';
+        for (let i = 0; i < lines.length; i++) {
+          tctx.fillText(lines[i], 0, startY + i * lineHeight, maxLineWidth);
+        }
+        tctx.restore();
+
+        let dataUrl = '';
+        try {
+          dataUrl = tileCanvas.toDataURL('image/png');
+        } catch (err) {
+          dataUrl = '';
+        }
+        return {
+          canvas: tileCanvas,
+          dataUrl: dataUrl,
+          width: width,
+          height: height,
+          wmData: wmData
+        };
+      }
+
+      function isVisibleWatermarkEnabled() {
+        return !(state.configPublic && state.configPublic.marca_agua === false);
+      }
+
+      function applyWatermarkCssVar(targetEl, tile) {
+        if (!targetEl || !tile || !tile.dataUrl) return;
+        targetEl.style.setProperty('--wm-tile-image', 'url("' + tile.dataUrl + '")');
+        targetEl.style.setProperty('--wm-tile-size', tile.width + 'px ' + tile.height + 'px');
+      }
+
+      function clearWatermarkCssVar(targetEl) {
+        if (!targetEl) return;
+        targetEl.style.removeProperty('--wm-tile-image');
+        targetEl.style.removeProperty('--wm-tile-size');
+      }
+
+      function refreshExamWatermark(drawCanvasNow) {
+        const ex = state.exam;
+        const visible = isVisibleWatermarkEnabled();
+        const wmData = buildWatermarkData(state.student, ex.radicado);
+        let tile = null;
+        if (visible) {
+          const dpr = Math.max(window.devicePixelRatio || 1, 2);
+          tile = createWatermarkTile(wmData, dpr);
+          applyWatermarkCssVar($('view-exam'), tile);
+        } else {
+          clearWatermarkCssVar($('view-exam'));
+        }
+        if (drawCanvasNow) {
+          drawCurrentQuestionCanvas(tile, wmData);
+        }
+        return { visible: visible, tile: tile, wmData: wmData };
+      }
+
       /**
        * Renderizado en Canvas HiDPI con texto nítido, micro-trama anti-Moiré sutil,
        * marca de agua forense dinámica y Directiva de Integridad OCR/Visión.
        */
-      function renderProtectedCanvas(canvasEl, wrapEl, enunciado, metaText, studentObj) {
+      function renderProtectedCanvas(canvasEl, wrapEl, enunciado, metaText, studentObj, options) {
         if (!canvasEl || !wrapEl) return;
+        const opts = options || {};
+        const visible = opts.visible !== false;
         const dpr = Math.max(window.devicePixelRatio || 1, 2);
         const cssWidth = Math.max(300, wrapEl.clientWidth || 720);
         const padX = 24;
@@ -3603,19 +3804,30 @@
           ctx.stroke();
         }
 
-        // Marca de agua forense dinámica (actualizada cada 5s)
-        const nowTime = new Date(Date.now() + state.serverOffsetMs).toTimeString().slice(0, 8);
-        const wmText = (studentObj ? (studentObj.nombre + ' | ' + studentObj.cedula + ' | ' + studentObj.grupo) : 'VISTA PREVIA DOCENTE') + ' | ' + nowTime;
-        ctx.save();
-        ctx.translate(cssWidth / 2, cssHeight / 2);
-        ctx.rotate(-0.18);
-        ctx.font = '700 12px monospace';
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.065)';
-        ctx.textAlign = 'center';
-        for (let wy = -cssHeight; wy <= cssHeight; wy += 64) {
-          ctx.fillText(wmText, 0, wy);
+        // Marca de agua forense (antes del texto): mosaico visible o discreta si marca_agua === false
+        const wmData = opts.wmData || (opts.tile && opts.tile.wmData) || buildWatermarkData(studentObj, opts.radicado || '');
+        if (visible) {
+          const tile = opts.tile || createWatermarkTile(wmData, dpr);
+          const pattern = tile && tile.canvas ? ctx.createPattern(tile.canvas, 'repeat') : null;
+          if (pattern) {
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.fillStyle = pattern;
+            ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+            ctx.restore();
+          }
+        } else {
+          ctx.save();
+          ctx.translate(cssWidth / 2, cssHeight / 2);
+          ctx.rotate(-0.18);
+          ctx.font = '700 12px monospace';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.065)';
+          ctx.textAlign = 'center';
+          for (let wy = -cssHeight; wy <= cssHeight; wy += 64) {
+            ctx.fillText(wmData.footerText, 0, wy);
+          }
+          ctx.restore();
         }
-        ctx.restore();
 
         // Encabezado superior discreto
         ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
@@ -3647,22 +3859,31 @@
           maxTextW
         );
         ctx.fillText(
-          'Sesión forense: ' + wmText,
+          'Sesión forense: ' + wmData.footerText,
           padX,
           cssHeight - footerH + 33,
           maxTextW
         );
       }
 
-      function drawCurrentQuestionCanvas() {
+      function drawCurrentQuestionCanvas(prebuiltTile, prebuiltWmData) {
         const q = state.exam.questions[state.exam.currentIndex];
         if (!q) return;
+        const visible = isVisibleWatermarkEnabled();
+        let tile = (visible && prebuiltTile && prebuiltTile.canvas) ? prebuiltTile : null;
+        let wmData = prebuiltWmData || (tile ? tile.wmData : null);
+        if (!wmData || (visible && !tile)) {
+          const refreshed = refreshExamWatermark(false);
+          tile = refreshed.tile;
+          wmData = refreshed.wmData;
+        }
         renderProtectedCanvas(
           $('examQuestionCanvas'),
           $('examCanvasWrap'),
           q.enunciado,
           'PREGUNTA ' + (state.exam.currentIndex + 1) + ' DE ' + state.exam.questions.length + '  •  ' + (q.unidad || '').toUpperCase(),
-          state.student
+          state.student,
+          { radicado: state.exam.radicado, visible: visible, tile: tile, wmData: wmData }
         );
       }
 
@@ -4014,6 +4235,7 @@
         clearLocalExamBackup();
         document.body.classList.remove('exam-locked');
         $('view-exam').classList.remove('exam-frozen');
+        clearWatermarkCssVar($('view-exam'));
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(function () {});
@@ -5306,7 +5528,7 @@
           const optsHtml = '<option value="">— Selecciona una opción —</option>' +
             derechos.map(function (txt) { return '<option>' + escapeHtml(txt) + '</option>'; }).join('');
           return '<div class="match-list">' + pares.map(function (p) {
-            return '<div class="match-row"><span class="match-left">' + escapeHtml(p[0] || 'Elemento') + '</span><select class="form-select">' + optsHtml + '</select></div>';
+            return '<div class="match-row"><span class="match-left">' + escapeHtml(p[0] || 'Elemento') + '</span><select class="form-select match-select">' + optsHtml + '</select></div>';
           }).join('') + '</div>';
         }
         if (tipo === 'ORDENAR') {
@@ -5317,11 +5539,11 @@
           }).join('') + '</ul>';
         }
         if (tipo === 'CORTA') {
-          return '<div class="exam-text-wrap"><input type="text" class="form-input" disabled placeholder="Campo de respuesta corta (pegar bloqueado)" /><div class="char-counter">0 / 800 caracteres</div></div>';
+          return '<div class="exam-text-wrap"><input type="text" class="form-input exam-text-field" disabled placeholder="Campo de respuesta corta (pegar bloqueado)" /><div class="char-counter">0 / 800 caracteres</div></div>';
         }
         if (tipo === 'ABIERTA') {
           const maxCar = d.maxCaracteres || 800;
-          return '<div class="exam-text-wrap"><textarea class="form-textarea" rows="4" disabled placeholder="Campo de respuesta abierta (pegar bloqueado)"></textarea><div class="char-counter">0 / ' + escapeHtml(maxCar) + ' caracteres</div></div>';
+          return '<div class="exam-text-wrap"><textarea class="form-textarea exam-text-field" rows="4" disabled placeholder="Campo de respuesta abierta (pegar bloqueado)"></textarea><div class="char-counter">0 / ' + escapeHtml(maxCar) + ' caracteres</div></div>';
         }
         return '';
       }
@@ -5336,22 +5558,24 @@
         openModal(
           'Vista previa del estudiante (' + (QUESTION_TYPE_LABELS[tipo] || tipo) + ')',
           '<div id="previewCanvasWrap" class="canvas-wrapper"><canvas id="previewCanvasEl" class="question-canvas"></canvas></div>' +
-          '<div class="preview-student-box">' +
+          '<div id="previewStudentBox" class="preview-student-box">' +
             '<div class="text-muted mb-12" style="font-size:12.5px;"><strong>' + escapeHtml(QUESTION_TYPE_HINTS[tipo] || '') + '</strong></div>' +
             buildStudentPreviewHtml(tipo, previewDatos) +
           '</div>' +
           (!collected.ok ? '<div class="alert alert-warn mt-12">' + escapeHtml(collected.error) + '</div>' : ''),
           [{ label: 'Cerrar vista previa', cls: 'btn-primary', onClick: closeModal }]
         );
-        setTimeout(function () {
-          renderProtectedCanvas(
-            $('previewCanvasEl'),
-            $('previewCanvasWrap'),
-            enun,
-            'VISTA PREVIA  •  ' + uni.toUpperCase() + '  •  ' + tipo,
-            { nombre: 'ESTUDIANTE EJEMPLO', cedula: '1000000000', grupo: 'Grupo 5' }
-          );
-        }, 60);
+        const dpr = Math.max(window.devicePixelRatio || 1, 2);
+        const previewTile = createWatermarkTile(buildWatermarkData(null, ''), dpr);
+        applyWatermarkCssVar($('previewStudentBox'), previewTile);
+        renderProtectedCanvas(
+          $('previewCanvasEl'),
+          $('previewCanvasWrap'),
+          enun,
+          'VISTA PREVIA  •  ' + uni.toUpperCase() + '  •  ' + tipo,
+          null,
+          { visible: true, tile: previewTile, wmData: previewTile.wmData }
+        );
       });
 
       $('btnSaveQuestion').addEventListener('click', async function () {

@@ -806,6 +806,12 @@ export function crearBackend() {
       }
       const rechazadas = [];
       let imported = 0;
+      // Igual que el servidor: rechaza un ID que ya existe o se repite y, sin ID, un enunciado que ya existe.
+      const normal = texto => String(texto || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().trim().replace(/\s+/g, ' ');
+      const idsUsados = new Set(bancoDocente.map(q => String(q.id || '').trim()).filter(Boolean));
+      const idsDelBanco = new Set(idsUsados);
+      const enunciadosUsados = new Set(bancoDocente.map(q => normal(q.enunciado)).filter(Boolean));
       (questions || []).forEach((q, idx) => {
         const fila = idx + 1;
         if (!q || !String(q.enunciado || '').trim()) {
@@ -821,10 +827,28 @@ export function crearBackend() {
           rechazadas.push({ fila, motivo: 'Pregunta VF requiere datos.correcta booleano.' });
           return;
         }
+        const idPropio = String(q.id || '').trim();
+        if (idPropio && idsUsados.has(idPropio)) {
+          rechazadas.push({ fila, motivo: 'El ID ' + idPropio + (idsDelBanco.has(idPropio) ? ' ya existe en el banco.' : ' se repite en esta importación.') });
+          return;
+        }
+        if (!idPropio && enunciadosUsados.has(normal(q.enunciado))) {
+          rechazadas.push({ fila, motivo: 'Ya existe una pregunta con el mismo enunciado. Si es distinta, créala desde el editor o dale un ID propio.' });
+          return;
+        }
+        if (idPropio) idsUsados.add(idPropio);
+        enunciadosUsados.add(normal(q.enunciado));
         const id = q.id || ('Q-IMP-' + fila);
         bancoDocente.push({ ...q, id, tipo, puntos: q.puntos ?? 1, activa: q.activa || 'SI' });
         imported++;
       });
+      if (imported === 0) {
+        const repetida = r => /^El ID .* (ya existe en el banco|se repite en esta importación)\.$|^Ya existe una pregunta con el mismo enunciado/.test(r.motivo);
+        const error = rechazadas.some(repetida)
+          ? 'Ninguna fila se importó. Revisa el motivo de cada fila rechazada.'
+          : 'Ninguna fila cumplió los campos mínimos obligatorios.';
+        return conCamposServidor({ ok: false, error, rechazadas });
+      }
       return conCamposServidor({
         ok: true,
         imported,

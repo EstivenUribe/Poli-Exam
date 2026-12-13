@@ -579,6 +579,7 @@ export function crearBackend() {
         ok: true,
         role: 'STUDENT',
         status: 'NOT_STARTED',
+        configPublic: { strikes_maximos: 3, navegacion_sin_retroceso: true, marca_agua: true },
         student: { ...estudiante(cedula), numPreguntas: listaPreguntas.length },
         requiresPin: cedula === cedulaPresencial,
       });
@@ -591,6 +592,7 @@ export function crearBackend() {
     start_exam: () => conCamposServidor({
       ok: true,
       radicado,
+      configPublic: { strikes_maximos: 3, navegacion_sin_retroceso: true, marca_agua: true },
       questions: listaPreguntas,
       remainingSec: 600,
       ...progreso,
